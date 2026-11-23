@@ -84,7 +84,18 @@ export function hasLineOfSight(from: Point, to: Point): boolean {
   });
 }
 
+export const signalMonitor: Point = { x: 35.5, y: 29.6 };
+const signalMonitorBase: Point = { x: signalMonitor.x, y: 35.6 };
 export const gameBook: Point = { x: 219, y: 43 };
+export function canInspect(position: Point, object: Point): boolean {
+  return Math.hypot(position.x - object.x, position.y - object.y) <= 12 && hasLineOfSight(position, object);
+}
+
+export function canInspectSignalBox(position: Point): boolean {
+  // The monitor's base is closer to the walkable floor in front of the desk.
+  return canInspect(position, signalMonitor) || canInspect(position, signalMonitorBase);
+}
+
 export function canOpenBook(position: Point): boolean {
-  return Math.hypot(position.x - gameBook.x, position.y - gameBook.y) <= 12 && hasLineOfSight(position, gameBook);
+  return canInspect(position, gameBook);
 }

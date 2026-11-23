@@ -4,6 +4,8 @@ Significant project changes are recorded here. Keep entries concise and date the
 
 ## Unreleased
 
+- Added The Signal Box in the Research room, with three quick lamp-pattern puzzles, optional hints, and immediate answer feedback.
+
 - Added responsive People cards with fixed portrait fallbacks, optional skills and profile links, and staff editing for these fields. Added stepped backing motion to Home and Virtual Lab links and clearer feedback for academic rows.
 
 - 2026-11-16: Replaced prepared Contentful integration with a protected same-site Neon academic dashboard, isolated drafts/publication, private image uploads, validated local CMS builds, and backup/restore tooling. Public CI uses approved local records only. Live service activation and recovery rehearsal require account access and are not claimed complete.

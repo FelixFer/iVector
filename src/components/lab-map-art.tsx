@@ -56,7 +56,12 @@ export function LabMapArt() {
   <g transform="translate(0 10) scale(1 .8)">
   
   <use href="#lab-desk" x="29" y="24"/>
-  <use href="#lab-screen" x="35" y="20"/>
+  <g transform="translate(29 20)" data-signal-monitor>
+    <path fill="#5e7079" d="M0 0h13v9H0zM5 9h3v2H5zM3 11h7v1H3z"/>
+    <path fill="#284e6d" stroke="#a9c9dd" strokeWidth="0.5" d="M1 1h11v7H1z"/>
+    <path fill="#dce8f5" d="M2 4h2v2H2zm6 0h2v2H8z"/>
+    <path fill="#9bb8c8" d="M5 5h2v1H5zm6 0h1v1h-1z"/>
+  </g>
   <use href="#lab-chair" x="43" y="42"/>
   <path fill="#f7efe2" d="M50 27h9v6h-9zm32-4h12v8H82z"/>
   <path fill="#8aa4b2" d="M52 29h5v1h-5zm32-4h8v1h-8zm0 2h5v1h-5z"/>

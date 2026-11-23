@@ -5,7 +5,8 @@ import { LabMapArt } from "@/components/lab-map-art";
 import { useSceneMotion } from "@/components/motion";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { canOpenBook, canStand, guideNear, guides, hasLineOfSight, move, roomAt, spawn, vectors, type Direction, type Guide } from "./scene-data";
+import { canInspectSignalBox, canOpenBook, canStand, guideNear, guides, hasLineOfSight, move, roomAt, spawn, vectors, type Direction, type Guide } from "./scene-data";
+import SignalBox from "./signal-box";
 import styles from "./virtual-lab.module.css";
 
 const keys: Record<string, Direction> = {
@@ -32,6 +33,7 @@ export default function Playable() {
   const [guide, setGuide] = useState<Guide | null>(null);
   const held = useRef(new Map<string, Direction>());
   const game = useRef<{ open: (control: HTMLElement) => void }>(null);
+  const signalBox = useRef<{ open: (control: HTMLElement) => void }>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const { ref: scene, active, visible, foreground } = useSceneMotion();
   const currentPosition = useRef(spawn);
@@ -40,6 +42,7 @@ export default function Playable() {
   useEffect(() => { activity.current = { visible, foreground }; }, [visible, foreground]);
   const origin = useRef<HTMLElement | null>(null);
   const nearby = guideNear(position);
+  const signalReachable = canInspectSignalBox(position);
   const room = roomAt(position);
   const blocked = !nearby && guides.find(g => Math.hypot(g.x-position.x, g.y-position.y) <= 12 && !hasLineOfSight(position, g));
   const [wake, setWake] = useState<string | null>(null);
@@ -97,7 +100,7 @@ export default function Playable() {
       let x = 0, y = 0;
       held.current.forEach(direction => { x += vectors[direction].x; y += vectors[direction].y; });
       if (!activity.current.visible || !activity.current.foreground) held.current.clear();
-      const moving = (x !== 0 || y !== 0) && !dialog.current?.open && !document.querySelector('dialog[open][aria-labelledby="game-title"]') && activity.current.visible && activity.current.foreground;
+      const moving = (x !== 0 || y !== 0) && !document.querySelector("dialog[open]") && activity.current.visible && activity.current.foreground;
       if (!moving) setWalking(false);
       if (moving) {
         currentFacing.current = x ? x > 0 ? "right" : "left" : y > 0 ? "down" : "up";
@@ -121,8 +124,8 @@ export default function Playable() {
   }, []);
   return <>
     <p id="walk-instructions" className={styles.instructions}>
-      <span className={styles.keyboardPrompt}>Arrow keys / WASD to move. E or click a guide to talk. Walk to the Projects desk book to play Light the Lab.</span>
-      <span className={styles.touchPrompt}>Use the direction buttons to move. Tap a guide to talk. Walk to the Projects desk book to play Light the Lab.</span>
+      <span className={styles.keyboardPrompt}>Arrow keys / WASD to move. Press E near a guide, the Research monitor, or the Projects book.</span>
+      <span className={styles.touchPrompt}>Use the direction buttons to move. Tap a guide to talk. Walk up to the Research monitor or Projects book to play.</span>
     </p>
     <div ref={scene} className={styles.scene} data-motion-active={active} role="group" tabIndex={ready ? 0 : undefined}
       aria-label="Walk around the lab" aria-describedby="walk-instructions"
@@ -131,12 +134,14 @@ export default function Playable() {
         if (event.target !== event.currentTarget || event.altKey || event.ctrlKey || event.metaKey) return;
         const key = event.key.toLowerCase();
         if (keys[key]) { event.preventDefault(); held.current.set(`key:${key}`, keys[key]); }
+        if (key === "e" && signalReachable && !event.repeat) { event.preventDefault(); signalBox.current?.open(event.currentTarget); return; }
         if (key === "e" && canOpenBook(position) && !event.repeat) { event.preventDefault(); game.current?.open(event.currentTarget); return; }
         if (key === "e" && nearby && !event.repeat) { event.preventDefault(); talk(nearby, event.currentTarget); }
       }}>
       <LabMapArt />
+      {ready && <SignalBox ref={signalBox} reachable={signalReachable} stop={stop} />}
       {ready && <LightTheLab ref={game} reachable={canOpenBook(position)} inProjects={room === "Projects"} beforeOpen={stop} afterClose={stop} />}
-      {ready && active && wake === room && <svg key={`monitor-wake-${room}`} className={styles.monitorWake} viewBox="0 0 240 140" aria-hidden="true"><path fill="#fff7e9" d={room === "Research" ? "M36 26.8h11v4.8H36z" : "M150 27.6h11v4.8h-11zM186 27.6h11v4.8h-11z"} /></svg>}
+      {ready && active && wake === room && <svg key={`monitor-wake-${room}`} className={styles.monitorWake} viewBox="0 0 240 140" aria-hidden="true"><path fill="#fff7e9" d={room === "Research" ? "M30 26.8h11v4.8H30z" : "M150 27.6h11v4.8h-11zM186 27.6h11v4.8h-11z"} /></svg>}
       {room !== "Central corridor" && <svg key={`room-outline-${room}`} className={styles.roomOutline} data-animate={active} viewBox="0 0 240 140" aria-hidden="true"><rect x={room === "Research" || room === "People" ? 13 : 137} y={room === "Research" || room === "Projects" ? 10 : 82} width="90" height={room === "Research" || room === "Projects" ? 47 : 42} /></svg>}
       {guides.map(g => <span key={g.href} className={`${styles.roomSign} ${styles[g.label.toLowerCase()]}`} data-room={g.label}
         style={{ left: `${g.sign.x / 2.4}%`, top: `${g.sign.y / 1.4}%` }}>{g.label}</span>)}
@@ -147,7 +152,7 @@ export default function Playable() {
           style={{ left: `clamp(0px, ${position.x / 2.4}% + 0.75rem, 100% - 7.5rem)`, top: `clamp(0px, ${position.y / 1.4}% - 2rem, 100% - 2rem)` }}>
           <span className={styles.keyboardPrompt}>E to talk</span><span className={styles.touchPrompt}>Tap guide to talk</span>
         </span>}
-        {guides.map(g => <button type="button" key={g.href} className={styles.guide} aria-label={`Talk to ${g.label} Guide`}
+        {guides.map(g => <button type="button" key={g.href} className={styles.guide} data-guide-room={g.label} aria-label={`Talk to ${g.label} Guide`}
           disabled={!hasLineOfSight(position, g)} title={hasLineOfSight(position, g) ? `${g.label} Guide` : `Walk through the doorway to talk to ${g.label} Guide`}
           style={{ left: `${g.x / 2.4}%`, top: `${g.y / 1.4}%`, color: g.color }}
           onClick={event => talk(g, event.currentTarget)} data-greeting={greeting === g.href} onAnimationEnd={() => setGreeted(previous => new Set(previous).add(g.href))}><Sprite facing={nearby === g ? Math.abs(position.x-g.x) > Math.abs(position.y-g.y) ? position.x > g.x ? "right" : "left" : position.y > g.y ? "down" : "up" : "down"} /></button>)}

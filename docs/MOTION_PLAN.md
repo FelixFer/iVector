@@ -110,4 +110,6 @@ Content, CMS activation, deployment, sound, and additional game systems remain o
 
 The desk halo is steady. Lamp completion uses one 180 ms two-step decorative shadow change, disabled by reduced motion. Puzzle text, controls, and focus stay immediate. Closing the native game dialog has no delayed animation. See GAME.md.
 
+In The Signal Box, a correct prediction opens two decorative casing shutters over 240 ms using four CSS transform steps (P2). The rule and result are available immediately, and the shutters are absent with reduced motion. The monitor display is steady and the reveal adds no animation loop or timer.
+
 Book access refinement replaces the scene lamp and separate launcher with one titled, glowing pixel book. Its button remains keyboard-focusable while out of reach and uses aria-disabled. The character must be within 12 units with line of sight before click, tap, Enter/Space or scene-focused E opens the modal. A two-cycle, 4-second, 2px float runs on first Projects entry, with static reduced-motion rendering. The permanent Light the Lab plate uses Pixelify Sans at 12px. Room effects use distinct role/room keys to avoid sibling identity collisions. Narrow screens shift the Projects sign slightly left to keep the book title clear.

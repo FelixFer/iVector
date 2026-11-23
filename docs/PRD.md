@@ -142,6 +142,7 @@ News & Events must not appear in navigation, footer, homepage, or sitemap.
 - Include one stationary fictional website guide per room. Visitors can activate its button directly or press E within 12 scene units. A modal offers navigation guidance, an explicit destination link, and Close; Escape dismisses and restores focus.
 - Walls block guide interaction: hide nearby prompts and Talk actions, ignore E, and disable direct NPC activation when a wall crosses the player-to-guide line. Open doorways permit interaction. Direct page links remain available.
 - Provide a visible Back to Website link to Home.
+- Offer The Signal Box on the Research desk monitor. Visitors within 12 scene units and clear line of sight can open three one-rule pattern puzzles by keyboard or touch. Each shows a worked example, three possible outputs for a fresh input, and an optional hint. Keep progress in the page visit and use local puzzle data.
 - Playable exploration supports navigation without RPG systems, progression, or automatic page transitions. Stop movement on focus loss, cancellation, tab switching, and dialogue opening; respect reduced motion.
 
 ### FR-10 — External Links
