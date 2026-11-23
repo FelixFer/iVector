@@ -3,11 +3,12 @@ import { RelatedRecords } from "@/components/related-records";
 import { recordAnchor } from "@/data/records";
 import { CopyEmail } from "@/components/page-accent";
 import type { Metadata } from "next";
-import Image from "next/image";
+import { MemberPortrait } from "@/components/member-portrait";
 import { AcademicPage, ResourceLinks } from "@/components/academic-page";
 import styles from "@/components/academic-page.module.css";
 import { loadContent } from "@/data/load-content";
 import { type Person } from "@/data/content";
+import cards from "./people.module.css";
 
 export const metadata: Metadata = {
   title: "People",
@@ -30,24 +31,49 @@ export default async function PeoplePage() {
       {people.length ? Array.from(groups, ([role, members]) => (
         <section key={role} data-record-group>
           <h2>{role}</h2>
-          <ul className={styles.rows}>
-            {members.map(({ id, name, interests, profile, photo, studentId, email, nationality, initials }) => (
-              <li key={id} id={recordAnchor(id)} data-record tabIndex={-1} className={styles.person}>
-                <div className={styles.portrait}>
-                  {photo ? <Image {...photo} alt={photo.alt} unoptimized /> : <span aria-hidden="true">{initials || name[0]}</span>}
-                </div>
-                <div>
-                <h3>{name}</h3>
-                {studentId && <p>Student ID: {studentId}</p>}
-                {nationality && <p>{nationality}</p>}
-                {email && <a className={styles.email} href={`mailto:${email}`}>{email}</a>}
-                {email && <CopyEmail email={email} />}
-                {interests && <p>{interests}</p>}
-                {profile && <ResourceLinks links={[profile]} />}
-                <RelatedRecords content={content} id={id} />
-                </div>
-              </li>
-            ))}
+          <ul className={cards.grid} role="list">
+            {members.map(({ id, name, interests, skills, websiteUrl, links, profile, photo, studentId, email, nationality, initials }) => {
+              const resources = [];
+              if (websiteUrl) resources.push({ href: websiteUrl, label: "Personal website" });
+              if (profile) resources.push(profile);
+              resources.push(...(links ?? []));
+              const visited = new Set<string>();
+              const uniqueLinks = resources.filter(({ href }) => {
+                const url = new URL(href).href;
+                if (visited.has(url)) return false;
+                visited.add(url);
+                return true;
+              });
+
+              return (
+                <li key={id} id={recordAnchor(id)} data-record tabIndex={-1} className={cards.card}>
+                  <div className={cards.identity}>
+                    <MemberPortrait photo={photo} initials={initials || Array.from(name)[0]} className={cards.portrait} />
+                    <h3>{name}</h3>
+                  </div>
+                  {interests && <p className={cards.interests}>{interests}</p>}
+                  {!!skills?.length && (
+                    <ul className={cards.skills} aria-label="Skills" role="list">
+                      {[...new Set(skills)].map(skill => <li key={skill}>{skill}</li>)}
+                    </ul>
+                  )}
+                  {email && (
+                    <div className={cards.contact}>
+                      <a className={styles.email} href={`mailto:${email}`}>{email}</a>
+                      <CopyEmail email={email} />
+                    </div>
+                  )}
+                  <ResourceLinks links={uniqueLinks} />
+                  {(studentId || nationality) && (
+                    <p className={cards.meta}>
+                      {studentId && <span>Student ID: {studentId}</span>}
+                      {nationality && <span>{nationality}</span>}
+                    </p>
+                  )}
+                  <RelatedRecords content={content} id={id} />
+                </li>
+              );
+            })}
           </ul>
         </section>
       )) : <p>No member profiles listed.</p>}

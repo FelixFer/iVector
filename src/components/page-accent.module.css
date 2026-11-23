@@ -9,6 +9,9 @@
 @keyframes warm { from { fill: #ddc7af; } to { fill: #edc987; } }
 @keyframes draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .copy { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; font-size: 0.75rem; }
-.copy > span { min-height: 1.5em; min-width: 10rem; }
+.copy { min-width: 0; max-width: 100%; }
+.copy > span { min-height: 1.5em; }
+.copy > span svg { margin-inline-end: 0.35rem; vertical-align: middle; }
+@media (max-width: 479px) { .copy { flex-basis: 100%; } }
 @media (max-width: 479px) { .accent { width: 80px; height: 60px; } }
 @media (prefers-reduced-motion: reduce) { .accent .detail { animation: none !important; } }

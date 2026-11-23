@@ -18,7 +18,7 @@ export default async function PublicationsPage() {
     <AcademicPage accent="Publications" title="Publications">
       <DirectoryFilters records={publications.map(record => ({ id: record.id, year: record.year }))} facets={["year"]}>
       {publications.length ? (
-        <ul className={styles.rows}>
+          <ul className={`${styles.rows} ${styles.citations}`}>
           {publications.toSorted((first, second) => second.year - first.year)
             .map(({ id, title, authors, venue, year, paper }) => (
               <li key={id} id={recordAnchor(id)} data-record tabIndex={-1}>

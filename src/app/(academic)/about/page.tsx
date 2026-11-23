@@ -5,6 +5,7 @@ import { AcademicPage } from "@/components/academic-page";
 import styles from "@/components/academic-page.module.css";
 import { loadContent } from "@/data/load-content";
 import { site } from "@/data/site";
+import { PixelArrow } from "@/components/pixel-link";
 
 export const metadata: Metadata = {
   title: "About",
@@ -34,8 +35,8 @@ export default async function AboutPage() {
         </section>
       )}
       <div className={styles.actions}>
-        <Link className="button" href="/research/">Explore research <span className={styles.arrow} aria-hidden="true">→</span></Link>
-        <Link className="button button-secondary" href="/people/">Meet the lab <span className={styles.arrow} aria-hidden="true">→</span></Link>
+        <Link className="button" href="/research/">Explore research <span className={styles.arrow}><PixelArrow /></span></Link>
+        <Link className="button button-secondary" href="/people/">Meet the lab <span className={styles.arrow}><PixelArrow /></span></Link>
       </div>
     </AcademicPage>
   );

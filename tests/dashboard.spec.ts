@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { seedEntries, type CmsEntry } from "../cms/model";
+import { seedEntries, validateDraft, type CmsEntry } from "../cms/model";
 
 test("dashboard exports no draft data and explains missing activation", async ({ page, request }) => {
   await page.goto("/dashboard/");
@@ -34,7 +34,7 @@ const mocked = process.env.CMS_UI_MOCK === "1";
 async function mockCMS(page: Page) {
   let signedIn = false;
   const state = { entries: structuredClone(seedEntries), failSave: false, expired: false, recoveryRequested: false, reset: false };
-  const origin = "http://127.0.0.1:4173";
+  const origin = new URL(test.info().project.use.baseURL ?? "http://127.0.0.1:4173").origin;
   const headers = { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Credentials": "true", "Access-Control-Expose-Headers": "set-auth-jwt", "Access-Control-Allow-Headers": "*", "Access-Control-Allow-Methods": "GET,POST,PUT,DELETE,OPTIONS" };
   const payload = Buffer.from(JSON.stringify({ sub: "fixture-owner", exp: Math.floor(Date.now() / 1000) + 3600 })).toString("base64url");
   const token = `${Buffer.from('{"alg":"EdDSA"}').toString("base64url")}.${payload}.fixture`;
@@ -71,7 +71,7 @@ async function mockCMS(page: Page) {
     if (method === "DELETE") { state.entries = state.entries.filter(item => item.id !== id); return route.fulfill({ headers, json: { deleted: true } }); }
     if (path.endsWith("/publish")) { entry.published = structuredClone(entry.draft); entry.publishedOrder = entry.order; }
     else if (path.endsWith("/unpublish")) { entry.published = null; entry.publishedOrder = null; }
-    else Object.assign(entry, body);
+    else Object.assign(entry, { ...body, draft: validateDraft(entry.kind, body.draft) });
     entry.revision += 1;
     return route.fulfill({ headers, json: { entry } });
   });
@@ -115,7 +115,7 @@ test.describe("configured dashboard with mocked services", () => {
     await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Edited draft name");
     state.failSave = false;
     await page.getByRole("button", { name: "Save draft", exact: true }).click();
-    await expect(page.getByRole("status")).toContainText("Draft saved");
+    await expect(page.getByRole("status").filter({ hasText: "Draft saved" })).toBeVisible();
     for (const [section, expected] of [["Research", "Description"], ["Projects", "Demo URL"], ["Publications", "Authors, in citation order"]]) {
       await page.getByRole("button", { name: section, exact: true }).click();
       await page.getByRole("button", { name: "Add record", exact: true }).click();
@@ -130,13 +130,37 @@ test.describe("configured dashboard with mocked services", () => {
     await page.getByRole("button", { name: "People", exact: true }).click();
     await expect(page.getByLabel("Record ID", { exact: true })).toHaveAttribute("readonly", "");
     await page.getByLabel("Research interests", { exact: true }).fill("Draft-only fixture text");
+    const skills = page.locator('textarea[name="skills"]');
+    await skills.fill("Fixture skill\n");
+    await skills.press("End");
+    await skills.press("a");
+    await expect(skills).toHaveValue("Fixture skill\na");
+    await page.getByLabel("Personal website URL", { exact: true }).fill("https://profile.example.test");
+    await page.getByRole("button", { name: "Add resource", exact: true }).click();
+    const socials = page.getByRole("group", { name: "Social and professional links" });
+    await socials.getByLabel("Link label", { exact: true }).fill("GitHub");
+    await socials.getByLabel("URL", { exact: true }).fill("https://code.example.test/member");
     await expect(page.getByRole("button", { name: "Publish saved draft" })).toBeDisabled();
     await page.getByRole("button", { name: "Save draft", exact: true }).click();
-    await expect(page.getByRole("status")).toContainText("Draft saved");
+    await expect(page.getByRole("status").filter({ hasText: "Draft saved" })).toBeVisible();
+    await page.reload();
+    await page.getByRole("button", { name: "People", exact: true }).click();
+    await expect(skills).toHaveValue("Fixture skill\na");
     page.once("dialog", dialog => dialog.accept());
     await page.getByRole("button", { name: "Publish saved draft" }).click();
-    await expect(page.getByRole("status")).toContainText("current website has not changed");
+    await expect(page.getByRole("status").filter({ hasText: "current website has not changed" })).toBeVisible();
     expect(state.entries.find(entry => entry.id === "yu-chieh-ho")?.published?.interests).toBe("Draft-only fixture text");
+    expect(state.entries.find(entry => entry.id === "yu-chieh-ho")?.published).toMatchObject({
+      skills: ["Fixture skill", "a"], websiteUrl: "https://profile.example.test/",
+      links: [{ label: "GitHub", href: "https://code.example.test/member" }],
+    });
+    await skills.fill("");
+    await page.getByRole("button", { name: "Save draft", exact: true }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Draft saved" })).toBeVisible();
+    page.once("dialog", dialog => dialog.accept());
+    await page.getByRole("button", { name: "Publish saved draft" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "current website has not changed" })).toBeVisible();
+    expect(state.entries.find(entry => entry.id === "yu-chieh-ho")?.published?.skills).toBeUndefined();
     page.once("dialog", dialog => dialog.accept());
     await page.getByRole("button", { name: "Unpublish", exact: true }).click();
     await expect(page.getByRole("button", { name: "Delete draft", exact: true })).toBeVisible();

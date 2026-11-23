@@ -13,7 +13,7 @@ export function entryLabel(entry: CmsEntry) {
   return entry.draft.name || entry.draft.title || (entry.kind === "home" || entry.kind === "about" ? sectionLabels[entry.kind] : entry.id || "New record");
 }
 
-type FieldName = Exclude<keyof CmsFields, "authors" | "relatedIds" | "links" | "year">;
+type FieldName = Exclude<keyof CmsFields, "authors" | "relatedIds" | "links" | "skills" | "year">;
 type EditorProps = {
   value: CmsEntry;
   entries: CmsEntry[];
@@ -84,6 +84,13 @@ export default function Editor({ value, entries, assets, dirty, busy, saved, onC
           <div className={styles.pair}>{field("studentId", "Student ID")}{field("email", "Email", false, "email")}</div>
           <div className={styles.pair}>{field("nationality", "Nationality")}{field("initials", "Portrait initials")}</div>
           {field("interests", "Research interests", true)}
+          <label className={styles.field}>
+            Skills
+            <textarea name="skills" rows={4} value={(fields.skills ?? []).join("\n")} disabled={busy}
+              onChange={event => update("skills", event.target.value.split("\n"))} />
+            <small>Enter one skill per line.</small>
+          </label>
+          {field("websiteUrl", "Personal website URL", false, "url")}
           {field("profileUrl", "Official profile URL", false, "url")}
         </>}
         {kind === "publication" && <>
@@ -96,7 +103,9 @@ export default function Editor({ value, entries, assets, dirty, busy, saved, onC
         {kind === "project" && <>
           {field("codeUrl", "Code URL", false, "url")}
           {field("demoUrl", "Demo URL", false, "url")}
-          <fieldset className={styles.fieldset}><legend>Other resources</legend>
+        </>}
+        {(kind === "project" || kind === "person") && (
+          <fieldset className={styles.fieldset}><legend>{kind === "person" ? "Social and professional links" : "Other resources"}</legend>
             {(fields.links ?? []).map((link, index) => <div className={styles.linkRow} key={index}>
               <label className={styles.field}>Link label<input value={link.label} disabled={busy} onChange={event => update("links", fields.links!.map((current, i) => i === index ? { ...current, label: event.target.value } : current))} /></label>
               <label className={styles.field}>URL<input type="url" value={link.href} disabled={busy} onChange={event => update("links", fields.links!.map((current, i) => i === index ? { ...current, href: event.target.value as typeof link.href } : current))} /></label>
@@ -104,7 +113,7 @@ export default function Editor({ value, entries, assets, dirty, busy, saved, onC
             </div>)}
             <div className={styles.actions}><button className="button button-secondary" type="button" disabled={busy} onClick={() => update("links", [...(fields.links ?? []), { label: "", href: "" as `https://${string}` }])}>Add resource</button></div>
           </fieldset>
-        </>}
+        )}
         {(kind === "about" || kind === "person") && <fieldset className={styles.fieldset}><legend>{kind === "person" ? "Portrait" : "Environment image"}</legend>
           <div className={styles.photo}>
             {/* The source is a short-lived authenticated URL, never a public storage credential. */}

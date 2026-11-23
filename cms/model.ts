@@ -8,6 +8,7 @@ export type CmsFields = {
   title?: string; description?: string; category?: string; subtitle?: string; year?: number;
   name?: string; role?: string; studentId?: string; email?: string; nationality?: string;
   initials?: string; interests?: string; profileUrl?: string; authors?: string[]; venue?: string;
+  skills?: string[]; websiteUrl?: string;
   paperUrl?: string; codeUrl?: string; demoUrl?: string; links?: local.Resource[]; relatedIds?: string[];
   photoId?: string; photoAlt?: string; photoSource?: string; photoSourceUrl?: string; photoPermission?: string;
 };
@@ -30,7 +31,7 @@ const allowed: Record<CmsKind, readonly string[]> = {
   about: ["introduction", "vision", "mission", "philosophy", ...photoFields],
   researchArea: common,
   project: [...common, "subtitle", "year", "paperUrl", "codeUrl", "demoUrl", "links"],
-  person: ["name", "role", "studentId", "email", "nationality", "initials", "interests", "profileUrl", "relatedIds", ...photoFields],
+  person: ["name", "role", "studentId", "email", "nationality", "initials", "interests", "skills", "websiteUrl", "profileUrl", "links", "relatedIds", ...photoFields],
   publication: ["title", "authors", "venue", "year", "paperUrl", "relatedIds"],
 };
 
@@ -65,6 +66,13 @@ export function validateDraft(kind: CmsKind, input: unknown): CmsFields {
       if (!Array.isArray(value) || value.length > 1000) throw new Error(`Invalid ${key}.`);
       output[key] = value.map(item => key === "relatedIds" ? validateId(item) : text(item, "Author", true)!);
       if (key === "relatedIds" && new Set(output[key] as string[]).size !== value.length) throw new Error("Duplicate related record.");
+    } else if (key === "skills") {
+      if (!Array.isArray(value) || value.length > 1000) throw new Error("Invalid skills.");
+      const skills = value.map(skill => {
+        if (typeof skill !== "string") throw new Error("Invalid skill.");
+        return text(skill.trim(), "skill");
+      }).filter((skill): skill is string => skill !== undefined);
+      if (skills.length) output[key] = [...new Set(skills)];
     } else if (key === "links") {
       if (!Array.isArray(value) || value.length > 30) throw new Error("Invalid resource links.");
       output[key] = value.map(link => ({ label: text(link?.label, "Link label", true)!, href: url(link?.href) }));
@@ -118,7 +126,13 @@ export function decodePublished(entries: PublishedEntry[], assets: CmsAsset[]): 
       if (entry.id !== "about" || about) throw new Error("Invalid About singleton.");
       about = { introduction: required("introduction"), vision: f.vision, mission: f.mission, philosophy: f.philosophy, environmentPhoto: photo(f) };
     } else if (entry.kind === "person") {
-      people.push({ id: entry.id, relatedIds: f.relatedIds, name: required("name"), role: required("role"), studentId: f.studentId, email: f.email, nationality: f.nationality, initials: f.initials, interests: f.interests, profile: f.profileUrl ? { label: "Official profile", href: url(f.profileUrl) } : undefined, photo: photo(f) });
+      people.push({
+        id: entry.id, relatedIds: f.relatedIds, name: required("name"), role: required("role"),
+        studentId: f.studentId, email: f.email, nationality: f.nationality, initials: f.initials,
+        interests: f.interests, skills: f.skills, websiteUrl: f.websiteUrl ? url(f.websiteUrl) : undefined, links: f.links,
+        profile: f.profileUrl ? { label: "Official profile", href: url(f.profileUrl) } : undefined,
+        photo: photo(f),
+      });
     } else if (entry.kind === "publication") {
       if (!f.year || !f.authors?.length) throw new Error("Publication year and authors are required.");
       publications.push({ id: entry.id, relatedIds: f.relatedIds, title: required("title"), authors: f.authors, venue: required("venue"), year: f.year, paper: f.paperUrl ? { label: "Paper", href: url(f.paperUrl) } : undefined });
@@ -178,5 +192,15 @@ export function validateSnapshot(input: unknown): Snapshot {
 export const seedEntries: CmsEntry[] = [
   { id: "home", kind: "home", draft: { text: local.homeIntroduction.text }, sourceNote: "Approved institutional identity copy." },
   { id: "about", kind: "about", draft: { introduction: local.about.introduction }, sourceNote: "Approved institutional identity copy." },
-  ...local.people.map(person => ({ id: person.id, kind: "person" as const, draft: { name: person.name, role: person.role, studentId: person.studentId, email: person.email, nationality: person.nationality, initials: person.initials, interests: person.interests, profileUrl: person.profile?.href }, sourceNote: person.profile?.href ?? "Member details supplied and approved by project owner on 2026-11-15." })),
+  ...local.people.map(person => ({
+    id: person.id,
+    kind: "person" as const,
+    draft: {
+      name: person.name, role: person.role, studentId: person.studentId, email: person.email,
+      nationality: person.nationality, initials: person.initials, interests: person.interests,
+      skills: person.skills ? [...person.skills] : undefined, websiteUrl: person.websiteUrl,
+      links: person.links ? [...person.links] : undefined, profileUrl: person.profile?.href,
+    },
+    sourceNote: person.profile?.href ?? "Member details supplied and approved by project owner on 2026-11-15.",
+  })),
 ].map((entry, order) => ({ ...entry, order, revision: 1, publishedOrder: null, published: null, updatedAt: new Date(0).toISOString() } as CmsEntry));

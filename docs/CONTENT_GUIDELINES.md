@@ -135,6 +135,8 @@ First collect the Home focus sentence, research directions, and member identity.
 
 ## Staff CMS publication
 
+People profiles can show supplied interests, skills, a personal website, the official profile, and labeled social or professional links. Confirm each skill and destination with the member or content approver. Use specific link labels such as GitHub or Google Scholar. Omit unavailable details. When an approved portrait is absent or fails to load, the card uses an initials placeholder in the same frame.
+
 The Neon dashboard edits only the approved academic scope. Use a verified source note for each published record; do not fill empty directories with examples. Keep publication authors in supplied order and select only explicit approved relationships. A saved draft is private and does not replace its published version. Publishing prepares content for a later static build and deployment.
 
 For People/About photographs, record descriptive provenance and permission, meaningful alt text, and an optional source URL. Owner-supplied photographs do not need a public source URL. Keep provenance and draft status inside the CMS; export only the public academic fields and referenced approved image files. Initial setup imports the already-approved Home/About and five people; future edits require the designated account's publication action.

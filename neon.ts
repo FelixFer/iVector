@@ -30,8 +30,7 @@ export default defineConfig({
         },
         CMS_OWNER_ID: { value: process.env.CMS_OWNER_ID, required: true },
         CMS_ALLOWED_ORIGINS: {
-          value:
-            process.env.GAME_ALLOWED_ORIGINS ?? process.env.CMS_ALLOWED_ORIGINS,
+          value: process.env.CMS_ALLOWED_ORIGINS,
           required: true,
         },
         CMS_BUCKET: { value: process.env.CMS_BUCKET, required: true },

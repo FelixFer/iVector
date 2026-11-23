@@ -10,6 +10,10 @@ Backup restoration was subsequently verified on 2026-11-17 in the isolated `cms-
 
 ### Function deployment on Windows
 
+People profile additions use optional JSON fields for skills, personal website URL, and social or professional links. Enter one skill per line. Saving trims entries and removes blank lines. Use the existing draft and publish actions, then rebuild the private export to review the public card. Run the updated shared validator in the deployed CMS Function and the local build and restore tools before saving these fields.
+
+For an update confined to People, deploy the prebuilt `ivectorcms` Function and verify the staff origins against `CMS_ALLOWED_ORIGINS`. The game uses its own origin list. After the Function accepts the updated model, use the new dashboard and run `cms:check`, `cms:build`, and `cms:verify` to review published content.
+
 The CLI native-package staging could not spawn npm on this Windows installation. `neon.ts` therefore deploys a prebuilt archive. Prepare it with these commands, then deploy using private environment values:
 
 ```powershell

@@ -39,6 +39,9 @@ export type Person = {
   nationality?: string;
   initials?: string;
   interests?: string;
+  skills?: readonly string[];
+  websiteUrl?: Resource["href"];
+  links?: readonly Resource[];
   profile?: Resource;
   photo?: Photo;
 };

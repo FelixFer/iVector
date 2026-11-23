@@ -37,5 +37,9 @@ export function CopyEmail({ email }: { email: string }) {
   if (!available) return null;
   return <span className={styles.copy}><button type="button" className="button button-secondary" aria-label={`Copy email ${email}`} onClick={async () => {
     try { await navigator.clipboard.writeText(email); setStatus("Copied"); } catch { setStatus("Select email to copy"); }
-  }}>Copy email</button><span role="status">{status}</span></span>;
+  }}>Copy email</button><span role="status">{status === "Copied" && (
+    <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" shapeRendering="crispEdges">
+      <path fill="currentColor" d="M1 5h2v2h2V5h2V3h2V1h2v4H9v2H7v2H5v2H3V9H1z" />
+    </svg>
+  )}{status}</span></span>;
 }

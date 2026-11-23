@@ -1,4 +1,6 @@
 import { AtmosphereControls } from "@/components/atmosphere";
+import { PixelArrow } from "@/components/pixel-link";
+import pixel from "@/components/pixel-link.module.css";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Wordmark } from "@/components/site-shell";
@@ -26,7 +28,11 @@ export default function VirtualLabPage() {
       </div>
       <Playable />
       <nav className={styles.destinations} aria-label="Scene destinations">
-        {guides.map(({ href, label }) => <Link className={styles[label.toLowerCase()]} key={href} href={href}>{label}<span aria-hidden="true">→</span></Link>)}
+        {guides.map(({ href, label }) => (
+          <Link className={`${pixel.panel} ${styles[label.toLowerCase()]}`} key={href} href={href}>
+            {label}<PixelArrow />
+          </Link>
+        ))}
       </nav>
     </main>
   </>;

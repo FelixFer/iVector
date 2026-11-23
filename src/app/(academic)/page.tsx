@@ -1,4 +1,6 @@
-import { recordHref } from "@/data/records";
+import { recordAnchor, recordHref } from "@/data/records";
+import { PixelArrow } from "@/components/pixel-link";
+import pixel from "@/components/pixel-link.module.css";
 import { SupportingEntrance } from "@/components/supporting-entrance";
 import { WorkspaceAmbience } from "@/components/motion";
 import { WorkspaceArt } from "@/components/workspace-art";
@@ -6,6 +8,27 @@ import Link from "next/link";
 import { loadContent } from "@/data/load-content";
 import { navigation, site } from "@/data/site";
 import styles from "./home.module.css";
+
+function Previews({ kind, records }: {
+  kind: "research" | "projects";
+  records: readonly { id: string; title: string; description: string }[];
+}) {
+  return (
+    <ul className={styles.previews} role="list">
+      {records.slice(0, 3).map(({ id, title, description }) => {
+        const titleId = `preview-${recordAnchor(id)}`;
+        return (
+          <li key={id}>
+            <Link className={pixel.preview} href={recordHref(kind, id)} aria-labelledby={titleId}>
+              <div><h3 id={titleId}>{title}</h3><p>{description}</p></div>
+              <PixelArrow />
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 export default async function HomePage() {
   const { about, homeIntroduction, projects, researchAreas } = await loadContent();
@@ -39,22 +62,14 @@ export default async function HomePage() {
       {researchAreas.length > 0 && (
         <section className={`container ${styles.section}`}>
           <h2>Research areas</h2>
-          <ul className={styles.previews}>
-            {researchAreas.slice(0, 3).map(({ id, title, description }) => (
-              <li key={id}><h3><Link href={recordHref("research", id)}>{title}</Link></h3><p>{description}</p></li>
-            ))}
-          </ul>
+          <Previews kind="research" records={researchAreas} />
           <Link href="/research/">All research areas</Link>
         </section>
       )}
       {projects.length > 0 && (
         <section className={`container ${styles.section}`}>
           <h2>Selected projects</h2>
-          <ul className={styles.previews}>
-            {projects.slice(0, 3).map(({ id, title, description }) => (
-              <li key={id}><h3><Link href={recordHref("projects", id)}>{title}</Link></h3><p>{description}</p></li>
-            ))}
-          </ul>
+          <Previews kind="projects" records={projects} />
           <Link href="/projects/">All projects</Link>
         </section>
       )}
@@ -72,11 +87,9 @@ export default async function HomePage() {
           <ul className={styles.directory}>
             {navigation.slice(1).map(({ href, label }) => (
               <li key={href}>
-                <Link href={href}>
+                <Link href={href} className={pixel.panel}>
                   {label}
-                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                    <path d="M3 8h9m-4-4 4 4-4 4" stroke="currentColor" strokeWidth="1.5" />
-                  </svg>
+                  <PixelArrow />
                 </Link>
               </li>
             ))}
