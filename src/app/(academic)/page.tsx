@@ -31,7 +31,7 @@ function Previews({ kind, records }: {
 }
 
 export default async function HomePage() {
-  const { homeIntroduction, projects, researchAreas } = await loadContent();
+  const { homeIntroduction, projects, researchAreas, people } = await loadContent();
   return (
     <>
       <section className={`container ${styles.hero}`} aria-labelledby="welcome">
@@ -48,7 +48,11 @@ export default async function HomePage() {
               </svg>
               Enter Virtual Lab
             </Link>
-            <Link className="button button-secondary" href="/research/">Explore Research</Link>
+            {researchAreas.length > 0 ? (
+              <Link className="button button-secondary" href="/research/">Explore Research</Link>
+            ) : people.length > 0 && (
+              <Link className="button button-secondary" href="/people/">Meet the lab</Link>
+            )}
           </div>
         </div>
         <figure className={styles.illustration}>

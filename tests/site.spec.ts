@@ -14,7 +14,7 @@ const emptyStates = [
 ];
 const developmentCopy = /\bpreview\b|pending approval|\bplaceholder\b|\bTODO\b/i;
 
-test("Home hero opens the lab and research by keyboard and touch", async ({ page, browser, baseURL }) => {
+test("Home hero opens the lab by keyboard and promotes the available directory on touch", async ({ page, browser, baseURL }) => {
   await page.goto("/");
   const enter = page.getByRole("link", { name: "Enter Virtual Lab" });
   await enter.focus();
@@ -26,10 +26,56 @@ test("Home hero opens the lab and research by keyboard and touch", async ({ page
   try {
     const touchPage = await mobile.newPage();
     await touchPage.goto("/");
-    await touchPage.getByRole("link", { name: "Explore Research", exact: true }).tap();
-    await expect(touchPage).toHaveURL("/research/");
+    const label = researchAreas.length ? "Explore Research" : "Meet the lab";
+    await touchPage.getByRole("link", { name: label, exact: true }).tap();
+    await expect(touchPage).toHaveURL(researchAreas.length ? "/research/" : "/people/");
   } finally {
     await mobile.close();
+  }
+});
+
+for (const width of [375, 390]) {
+  test(`the open mobile menu releases focus at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/");
+    const summary = page.getByText("Menu", { exact: true });
+    const nav = page.getByRole("navigation", { name: "Primary" });
+    await summary.focus();
+    await page.keyboard.press("Enter");
+    await nav.getByRole("link", { name: "Virtual Lab" }).focus();
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("switch", { name: "Night atmosphere" })).toBeFocused();
+    await expect(nav).toBeHidden();
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    const directory = page.getByRole("link", { name: researchAreas.length ? "Explore Research" : "Meet the lab", exact: true });
+    await expect(directory).toBeFocused();
+    await directory.click({ trial: true });
+
+    await summary.focus();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Shift+Tab");
+    await expect(page.getByRole("banner").getByRole("link", { name: "iVector Lab" })).toBeFocused();
+    await expect(nav).toBeHidden();
+  });
+}
+
+test("mobile disclosure flows above the content without JavaScript", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+  try {
+    const page = await context.newPage();
+    await page.goto("/");
+    await page.getByText("Menu", { exact: true }).click();
+    const nav = page.getByRole("navigation", { name: "Primary" });
+    const last = nav.getByRole("link", { name: "Virtual Lab" });
+    await last.focus();
+    await page.keyboard.press("Tab");
+    const hero = page.getByRole("link", { name: "Enter Virtual Lab" });
+    await expect(hero).toBeFocused();
+    expect((await hero.boundingBox())!.y).toBeGreaterThanOrEqual((await nav.boundingBox())!.y + (await nav.boundingBox())!.height);
+  } finally {
+    await context.close();
   }
 });
 
@@ -143,6 +189,11 @@ test("touch users can open the menu and use all Virtual Lab destinations", async
   try {
     const page = await context.newPage();
     await page.goto("/");
+    await page.getByText("Menu", { exact: true }).tap();
+    const toggle = page.getByRole("switch", { name: "Night atmosphere" });
+    await toggle.tap();
+    await expect(toggle).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByRole("navigation", { name: "Primary" })).toBeHidden();
     await page.getByText("Menu", { exact: true }).tap();
     await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Virtual Lab" }).tap();
     await expect(page).toHaveURL("/virtual-lab/");

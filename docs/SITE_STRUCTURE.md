@@ -37,7 +37,7 @@ The Virtual Lab may use a simplified header with the laboratory identity, page t
 
 ## 3. Home Page Sections
 
-1. iVector Lab masthead, approved introduction, location, links to Virtual Lab and Research, and the pixel-art workspace.
+1. iVector Lab masthead, approved introduction, location, and pixel-art workspace. Pair Enter Virtual Lab with Explore Research when published research exists, or Meet the lab when People has entries and Research is empty.
 2. Illustrated destination index with links to About, Research, Projects, People, Publications, and Virtual Lab.
 3. Research areas and selected project previews when verified records are available.
 4. Global footer.
@@ -50,7 +50,7 @@ Do not add News & Events or a blog feed.
 2. Vision & Mission, when approved content exists.
 3. Research Philosophy, when approved content exists.
 4. Our Environment with supplied photographs.
-5. Links to Research and People.
+5. Links to Research and People when each directory has published records, with Research first when both are available.
 6. Global footer.
 
 Avoid repeating the same introduction in multiple sections.

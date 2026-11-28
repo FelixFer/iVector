@@ -13,7 +13,8 @@ export const metadata: Metadata = {
 };
 
 export default async function AboutPage() {
-  const { about } = await loadContent();
+  const { about, researchAreas, people } = await loadContent();
+  const hasResearch = researchAreas.length > 0;
   return (
     <AcademicPage accent="About" title="About iVector Lab">
       <section className={styles.identity} aria-label="Lab identity">
@@ -37,10 +38,10 @@ export default async function AboutPage() {
           <Image {...about.environmentPhoto} alt={about.environmentPhoto.alt} unoptimized />
         </section>
       )}
-      <div className={styles.actions}>
-        <Link className="button" href="/research/">Explore research <span className={styles.arrow}><PixelArrow /></span></Link>
-        <Link className="button button-secondary" href="/people/">Meet the lab <span className={styles.arrow}><PixelArrow /></span></Link>
-      </div>
+      {(hasResearch || people.length > 0) && <div className={styles.actions}>
+        {hasResearch && <Link className="button" href="/research/">Explore Research <span className={styles.arrow}><PixelArrow /></span></Link>}
+        {people.length > 0 && <Link className={hasResearch ? "button button-secondary" : "button"} href="/people/">Meet the lab <span className={styles.arrow}><PixelArrow /></span></Link>}
+      </div>}
     </AcademicPage>
   );
 }

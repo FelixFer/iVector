@@ -82,16 +82,26 @@
 .mobileNav[open] summary svg { transform: rotate(180deg); }
 
 .mobileNav nav {
-  position: absolute;
-  z-index: 5;
-  top: calc(100% + 0.4rem);
-  right: var(--gutter);
   display: grid;
   min-width: 12rem;
   padding: 0.5rem;
   border: 1px solid var(--color-control-border);
   border-radius: 0;
   background: var(--color-paper);
+}
+
+@media (scripting: enabled) {
+  .mobileNav nav {
+    position: absolute;
+    z-index: 5;
+    top: calc(100% + 0.4rem);
+    right: var(--gutter);
+  }
+}
+
+@media (scripting: none) {
+  .headerInner:has(.mobileNav[open]) { flex-wrap: wrap; }
+  .mobileNav nav { margin-block-start: 0.4rem; }
 }
 
 .footer { border-top: 1px solid var(--color-border); background: var(--color-surface); }
