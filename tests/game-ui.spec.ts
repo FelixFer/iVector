@@ -41,7 +41,8 @@ test("book opens a keyboard accessible puzzle and restores focus", async ({
   await page.keyboard.press("Escape");
   await expect(game).not.toBeVisible();
   await expect(launcher).toBeFocused();
-  await launcher.click();
+  await launcher.focus();
+  await page.keyboard.press("Enter");
   await expect(game.getByText("1 rotation", { exact: true })).toBeVisible();
   await page.setViewportSize({ width: 320, height: 700 });
   await expect(game).toBeVisible();
@@ -50,6 +51,13 @@ test("book opens a keyboard accessible puzzle and restores focus", async ({
     (await new AxeBuilder({ page }).include("dialog").analyze()).violations,
   ).toEqual([]);
   await page.screenshot({ path: info.outputPath("light-the-lab-mobile.png") });
+  await game.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(launcher).toBeFocused();
+  const player = page.locator("[data-x]");
+  const before = Number(await player.getAttribute("data-y"));
+  await page.keyboard.press("s");
+  await expect(page.getByRole("group", { name: "Walk around the lab" })).toBeFocused();
+  await expect.poll(async () => Number(await player.getAttribute("data-y"))).toBeGreaterThan(before);
 });
 
 test("touch puzzle works in Night with reduced motion", async ({
@@ -261,7 +269,12 @@ for (const eligible of [true, false])
     if (!eligible)
       await expect(result.getByRole("button", { name: "Play again" })).toBeInViewport({ ratio: 1 });
     if (eligible && ranked) {
-      await nickname.fill("Test");
+      const player = page.locator("[data-x][data-y]");
+      const position = () => player.evaluate(el => [el.getAttribute("data-x"), el.getAttribute("data-y")]);
+      const beforeTyping = await position();
+      await nickname.pressSequentially("Test");
+      await expect(nickname).toHaveValue("Test");
+      expect(await position()).toEqual(beforeTyping);
       await expect(nickname).toBeVisible();
       expect((await nickname.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       expect(

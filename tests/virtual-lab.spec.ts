@@ -188,7 +188,47 @@ test("accessible guide buttons and modal focus work after entering each room", a
     expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze()).violations).toEqual([]);
     await page.keyboard.press("Enter");
     await expect(button).toBeFocused();
+    if (index === 0) {
+      await page.keyboard.press("Space");
+      await expect(dialogue).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(button).toBeFocused();
+      const before = await position(page);
+      await page.keyboard.press("d");
+      await expect(scene).toBeFocused();
+      await expect.poll(() => position(page)).not.toEqual(before);
+    }
   }
+});
+
+test("movement schedules frames only while input is held", async ({ page }) => {
+  await page.clock.install();
+  await page.addInitScript(() => {
+    const requestFrame = window.requestAnimationFrame.bind(window);
+    document.addEventListener("DOMContentLoaded", () => {
+      document.documentElement.dataset.frameCount = "0";
+      window.requestAnimationFrame = callback => requestFrame(time => {
+        document.documentElement.dataset.frameCount = String(Number(document.documentElement.dataset.frameCount) + 1);
+        callback(time);
+      });
+    });
+  });
+  await page.goto("/virtual-lab/");
+  await page.clock.runFor(200);
+  const count = () => page.locator("html").getAttribute("data-frame-count");
+  const idle = await count();
+  await page.clock.runFor(300);
+  expect(await count()).toBe(idle);
+  await page.keyboard.down("w");
+  await page.clock.runFor(150);
+  expect(Number(await count())).toBeGreaterThan(Number(idle));
+  await page.keyboard.up("w");
+  const finished = await count();
+  const stopped = await position(page);
+  await page.clock.runFor(300);
+  expect(await count()).toBe(finished);
+  await page.keyboard.press("s");
+  expect((await position(page)).y).toBeGreaterThan(stopped.y);
 });
 
 test("movement stops on release, focus loss, visibility change and pointer cancellation", async ({ page }) => {
@@ -275,6 +315,7 @@ test("all destination links and Home work without JavaScript", async ({ browser,
     for (const guide of guides) {
       await page.goto("/virtual-lab/");
       await expect(page.getByRole("button", { name: /Talk to/ })).toHaveCount(0);
+      await expect(page.locator("#walk-instructions")).toHaveText("Use the links below to explore the lab.");
       await page.getByRole("link", { name: guide.label, exact: true }).click();
       await expect(page).toHaveURL(guide.href);
     }

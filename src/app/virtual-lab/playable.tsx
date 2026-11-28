@@ -3,9 +3,9 @@
 import LightTheLab from "@/components/light-the-lab/game";
 import { LabMapArt, type AmbientRoom } from "@/components/lab-map-art";
 import { useSceneMotion } from "@/components/motion";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { flushSync } from "react-dom";
-import { canInspectSignalBox, canOpenBook, canStand, guideNear, guides, hasLineOfSight, move, roomAt, spawn, vectors, type Direction, type Guide } from "./scene-data";
+import { canInspectSignalBox, canOpenBook, canStand, guideNear, guides, hasLineOfSight, move, roomAt, spawn, vectors, type Direction, type Guide, type Point } from "./scene-data";
 import SignalBox from "./signal-box";
 import styles from "./virtual-lab.module.css";
 
@@ -14,6 +14,7 @@ const keys: Record<string, Direction> = {
   arrowleft: "left", a: "left", arrowright: "right", d: "right",
 };
 const arrows: Record<Direction, string> = { up: "↑", left: "←", down: "↓", right: "→" };
+const tapSeconds = 1 / 60;
 
 function Sprite({ facing = "down" }: { facing?: Direction }) {
   return <svg viewBox="0 0 8 12" aria-hidden="true" shapeRendering="crispEdges" className={styles.sprite}>
@@ -32,6 +33,8 @@ export default function Playable() {
   const [walking, setWalking] = useState(false);
   const [guide, setGuide] = useState<Guide | null>(null);
   const held = useRef(new Map<string, Direction>());
+  const movementFrame = useRef<number | null>(null);
+  const lastMovementTime = useRef<number | null>(null);
   const game = useRef<{ open: (control: HTMLElement) => void }>(null);
   const signalBox = useRef<{ open: (control: HTMLElement) => void }>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -39,7 +42,16 @@ export default function Playable() {
   const currentPosition = useRef(spawn);
   const currentFacing = useRef<Direction>("down");
   const activity = useRef({ visible: true, foreground: true });
-  useEffect(() => { activity.current = { visible, foreground }; }, [visible, foreground]);
+  const stop = useCallback(() => {
+    held.current.clear();
+    if (movementFrame.current !== null) cancelAnimationFrame(movementFrame.current);
+    movementFrame.current = null;
+    lastMovementTime.current = null;
+    setWalking(false);
+  }, []);
+  useEffect(() => {
+    activity.current = { visible, foreground };
+  }, [visible, foreground]);
   const origin = useRef<HTMLElement | null>(null);
   const nearby = guideNear(position);
   const signalReachable = canInspectSignalBox(position);
@@ -77,7 +89,63 @@ export default function Playable() {
   }, [active, nearby]);
   function entrance() { stop(); currentPosition.current = spawn; currentFacing.current = "down"; setPosition(spawn); setFacing("down"); try { sessionStorage.removeItem("ivector-position-v1"); } catch {} scene.current?.focus({ preventScroll: true }); }
 
-  function stop() { held.current.clear(); setWalking(false); }
+  const step = useCallback(({ x, y }: Point, seconds: number) => {
+    const nextFacing = x ? x > 0 ? "right" : "left" : y > 0 ? "down" : "up";
+    currentFacing.current = nextFacing;
+    setFacing(nextFacing);
+    const before = currentPosition.current;
+    const next = move(before, { x, y }, seconds);
+    const changed = next.x !== before.x || next.y !== before.y;
+    setWalking(changed);
+    if (changed) {
+      currentPosition.current = next;
+      setPosition(next);
+    }
+  }, []);
+  const releaseInput = useCallback((input: string) => {
+    const direction = held.current.get(input);
+    if (!direction) return;
+    held.current.delete(input);
+    if (held.current.size) return;
+    if (lastMovementTime.current === null && activity.current.visible && activity.current.foreground) {
+      step(vectors[direction], tapSeconds);
+    }
+    stop();
+  }, [step, stop]);
+  function holdInput(input: string, direction: Direction) {
+    if (!activity.current.visible || !activity.current.foreground) return;
+    held.current.set(input, direction);
+    if (movementFrame.current !== null) return;
+    function tick(time: number) {
+      if (!activity.current.visible || !activity.current.foreground || document.querySelector("dialog[open]")) {
+        stop();
+        return;
+      }
+      const seconds = lastMovementTime.current === null ? tapSeconds : (time - lastMovementTime.current) / 1000;
+      lastMovementTime.current = time;
+      let x = 0, y = 0;
+      for (const direction of held.current.values()) {
+        x += vectors[direction].x;
+        y += vectors[direction].y;
+      }
+      if (x || y) step({ x, y }, seconds);
+      else setWalking(false);
+      movementFrame.current = requestAnimationFrame(tick);
+    }
+    movementFrame.current = requestAnimationFrame(tick);
+  }
+  function moveWithKey(event: KeyboardEvent<HTMLElement>) {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
+    const key = event.key.toLowerCase();
+    const direction = keys[key];
+    if (!direction || !(event.target instanceof HTMLElement) || event.target.closest("dialog")) return;
+    if (event.target !== scene.current) {
+      if (!event.target.matches('button[aria-haspopup="dialog"]:not(:disabled):not([aria-disabled="true"])')) return;
+      scene.current?.focus({ preventScroll: true });
+    }
+    event.preventDefault();
+    if (!event.repeat) holdInput(`key:${key}`, direction);
+  }
   function beforeDialog() { stop(); setAmbience(null); }
   function talk(selected: Guide, control: HTMLElement) {
     if (!hasLineOfSight(position, selected)) return;
@@ -97,7 +165,6 @@ export default function Playable() {
     }
   }, [ready, scene]);
   useEffect(() => {
-    let frame = 0, last = 0;
     const inputs = held.current;
     try {
       const saved = JSON.parse(sessionStorage.getItem("ivector-position-v1") || "null");
@@ -105,48 +172,37 @@ export default function Playable() {
     } catch {}
     const save = () => { try { sessionStorage.setItem("ivector-position-v1", JSON.stringify({ version: 1, ...currentPosition.current, facing: currentFacing.current })); } catch {} };
     window.addEventListener("pagehide", save);
-    const cancel = () => { held.current.clear(); setWalking(false); };
-    const tick = (time: number) => {
-      if (!last) { setPosition(currentPosition.current); setFacing(currentFacing.current); setReady(true); }
-      const seconds = last ? (time - last) / 1000 : 0;
-      last = time;
-      let x = 0, y = 0;
-      held.current.forEach(direction => { x += vectors[direction].x; y += vectors[direction].y; });
-      if (!activity.current.visible || !activity.current.foreground) held.current.clear();
-      const moving = (x !== 0 || y !== 0) && !document.querySelector("dialog[open]") && activity.current.visible && activity.current.foreground;
-      if (!moving) setWalking(false);
-      if (moving) {
-        currentFacing.current = x ? x > 0 ? "right" : "left" : y > 0 ? "down" : "up";
-        setFacing(currentFacing.current);
-        const before = currentPosition.current;
-        const next = move(before, { x, y }, seconds);
-        setWalking(next.x !== before.x || next.y !== before.y);
-        currentPosition.current = next; setPosition(next);
-      }
-      frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    const release = (event: KeyboardEvent) => held.current.delete(`key:${event.key.toLowerCase()}`);
-    window.addEventListener("keyup", release); window.addEventListener("blur", cancel);
-    document.addEventListener("visibilitychange", cancel);
+    const initialize = requestAnimationFrame(() => {
+      setPosition(currentPosition.current);
+      setFacing(currentFacing.current);
+      setReady(true);
+    });
+    const release = (event: globalThis.KeyboardEvent) => releaseInput(`key:${event.key.toLowerCase()}`);
+    window.addEventListener("keyup", release); window.addEventListener("blur", stop);
+    document.addEventListener("visibilitychange", stop);
     return () => {
-      cancelAnimationFrame(frame); inputs.clear(); save(); window.removeEventListener("pagehide", save);
-      window.removeEventListener("keyup", release); window.removeEventListener("blur", cancel);
-      document.removeEventListener("visibilitychange", cancel);
+      cancelAnimationFrame(initialize);
+      if (movementFrame.current !== null) cancelAnimationFrame(movementFrame.current);
+      movementFrame.current = null;
+      lastMovementTime.current = null;
+      inputs.clear(); save(); window.removeEventListener("pagehide", save);
+      window.removeEventListener("keyup", release); window.removeEventListener("blur", stop);
+      document.removeEventListener("visibilitychange", stop);
     };
-  }, []);
+  }, [releaseInput, stop]);
   return <>
     <p id="walk-instructions" className={styles.instructions}>
-      <span className={styles.keyboardPrompt}>Arrow keys / WASD to move. Press E near a guide, the Research monitor, or the Projects book.</span>
+      {ready ? <><span className={styles.keyboardPrompt}>Arrow keys / WASD to move. Press E near a guide, the Research monitor, or the Projects book.</span>
       <span className={styles.touchPrompt}>Use the direction buttons to move. Tap a guide to talk. Walk up to the Research monitor or Projects book to play.</span>
+      </> : "Use the links below to explore the lab."}
     </p>
     <div ref={scene} className={styles.scene} data-motion-active={active} role="group" tabIndex={ready ? 0 : undefined}
       aria-label="Walk around the lab" aria-describedby="walk-instructions"
       onBlur={stop} onPointerDown={event => { if (event.target === event.currentTarget) scene.current?.focus(); }}
       onKeyDown={event => {
+        moveWithKey(event);
         if (event.target !== event.currentTarget || event.altKey || event.ctrlKey || event.metaKey) return;
         const key = event.key.toLowerCase();
-        if (keys[key]) { event.preventDefault(); held.current.set(`key:${key}`, keys[key]); }
         if (key === "e" && signalReachable && !event.repeat) { event.preventDefault(); signalBox.current?.open(event.currentTarget); return; }
         if (key === "e" && canOpenBook(position) && !event.repeat) { event.preventDefault(); game.current?.open(event.currentTarget); return; }
         if (key === "e" && nearby && !event.repeat) { event.preventDefault(); talk(nearby, event.currentTarget); }
@@ -165,7 +221,7 @@ export default function Playable() {
           style={{ left: `clamp(0px, ${position.x / 2.4}% + 0.75rem, 100% - 7.5rem)`, top: `clamp(0px, ${position.y / 1.4}% - 2rem, 100% - 2rem)` }}>
           <span className={styles.keyboardPrompt}>E to talk</span><span className={styles.touchPrompt}>Tap guide to talk</span>
         </span>}
-        {guides.map(g => <button type="button" key={g.href} className={styles.guide} data-guide-room={g.label} aria-label={`Talk to ${g.label} Guide`}
+        {guides.map(g => <button type="button" key={g.href} className={styles.guide} data-guide-room={g.label} aria-label={`Talk to ${g.label} Guide`} aria-haspopup="dialog"
           disabled={!hasLineOfSight(position, g)} title={hasLineOfSight(position, g) ? `${g.label} Guide` : `Walk through the doorway to talk to ${g.label} Guide`}
           style={{ left: `${g.x / 2.4}%`, top: `${g.y / 1.4}%`, color: g.color }}
           onClick={event => talk(g, event.currentTarget)} data-greeting={greeting === g.href} onAnimationEnd={() => setGreeted(previous => new Set(previous).add(g.href))}><Sprite facing={nearby === g ? Math.abs(position.x-g.x) > Math.abs(position.y-g.y) ? position.x > g.x ? "right" : "left" : position.y > g.y ? "down" : "up" : "down"} /></button>)}
@@ -176,16 +232,16 @@ export default function Playable() {
         <p role="status">{room}</p>
         <p className={styles.hint}>You are the blue character.</p>
         <p aria-live="polite" className={styles.hint}>{blocked ? `Use the doorway to reach ${blocked.label} Guide.` : ""}</p>
-        {nearby && <button type="button" className="button" onClick={event => talk(nearby, event.currentTarget)}>Talk to {nearby.label} Guide</button>}
+        {nearby && <button type="button" className="button" aria-haspopup="dialog" onKeyDown={moveWithKey} onClick={event => talk(nearby, event.currentTarget)}>Talk to {nearby.label} Guide</button>}
       </div>
       <div className={styles.directions} role="group" aria-label="Movement controls">
         {(["up", "left", "down", "right"] as const).map(direction => <button type="button" className={`button button-secondary ${styles[direction]}`} key={direction}
           aria-label={`Move ${direction}`} onBlur={stop}
           onPointerDown={event => {
             event.preventDefault(); event.currentTarget.focus(); event.currentTarget.setPointerCapture(event.pointerId);
-            held.current.set(`pointer:${event.pointerId}`, direction);
+            holdInput(`pointer:${event.pointerId}`, direction);
           }}
-          onPointerUp={event => held.current.delete(`pointer:${event.pointerId}`)}
+          onPointerUp={event => releaseInput(`pointer:${event.pointerId}`)}
           onPointerCancel={stop} onLostPointerCapture={stop}
           onClick={event => { if (event.detail === 0) { setFacing(direction); const next = move(currentPosition.current, vectors[direction], 0.05); currentPosition.current = next; currentFacing.current = direction; setPosition(next); } }}>
           <span aria-hidden="true">{arrows[direction]}</span>
@@ -193,7 +249,6 @@ export default function Playable() {
       </div>
       <button type="button" className="button button-secondary" onClick={entrance}>Return to entrance</button>
     </div>}
-    <noscript><p>Use the links below to explore the lab.</p></noscript>
     <dialog ref={dialog} className={styles.dialog} aria-labelledby="guide-title" aria-describedby="guide-dialogue"
       onKeyDown={event => {
         if (event.key !== "Tab") return;

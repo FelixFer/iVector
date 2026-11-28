@@ -166,6 +166,15 @@ test("walk to the monitor and finish all puzzles using only the keyboard", async
   await expect(game.getByText("Puzzle 1 of 3")).toBeVisible();
   await expect(game.getByText("Show hint")).toBeVisible();
   await expect(game.getByRole("status")).toBeEmpty();
+  await page.keyboard.press("Escape");
+  await monitor.click();
+  await expect(game).toBeVisible();
+  await game.getByRole("button", { name: "Close" }).click();
+  await expect(monitor).toBeFocused();
+  const before = Number(await player.getAttribute("data-y"));
+  await page.keyboard.press("s");
+  await expect(scene).toBeFocused();
+  await expect.poll(async () => Number(await player.getAttribute("data-y"))).toBeGreaterThan(before);
 });
 
 test.describe("touch", () => {

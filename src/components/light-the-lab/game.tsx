@@ -257,6 +257,7 @@ export default function LightTheLab({
         type="button"
         className={styles.desk}
         aria-label="Open Light the Lab"
+        aria-haspopup="dialog"
         aria-disabled={!reachable}
         onClick={(event) => open(event.currentTarget)}
       >
