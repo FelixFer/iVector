@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
+import { GameClose } from "@/components/game-close";
 import { signalMonitor } from "./scene-data";
 import { puzzles, rules, runSignal } from "./signal-box-model";
 import styles from "./signal-box.module.css";
@@ -108,7 +109,7 @@ export default function SignalBox({ ref, reachable, stop }: { ref: Ref<{ open: (
     }}>
       <header className={styles.header}>
         <div><h2 ref={title} tabIndex={-1} id="signal-title">The Signal Box</h2><p id="signal-progress">Puzzle {index + 1} of {puzzles.length}</p></div>
-        <button type="button" className="button button-secondary" onClick={() => dialog.current?.close()}>Close</button>
+        <GameClose onClick={() => dialog.current?.close()} />
       </header>
       <Puzzle key={index} index={index} next={() => {
         setIndex(previous => (previous + 1) % puzzles.length);

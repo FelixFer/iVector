@@ -16,9 +16,12 @@ export default async function AboutPage() {
   const { about } = await loadContent();
   return (
     <AcademicPage accent="About" title="About iVector Lab">
-      <section aria-label="Lab identity">
-        <p>{site.name} · {site.department}<br />{site.university} · {site.location}</p>
+      <section className={styles.identity} aria-label="Lab identity">
         {about.introduction && <p>{about.introduction}</p>}
+        <dl className={styles.affiliation}>
+          <dt>Affiliation and location</dt>
+          <dd>{about.introduction ? "NDHU CSIE" : `${site.department}, ${site.university}`} · {site.location}</dd>
+        </dl>
       </section>
       {(about.vision || about.mission) && (
         <section>

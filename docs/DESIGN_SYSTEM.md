@@ -43,6 +43,10 @@ Use responsive scaling on smaller screens. These are starting values; match the 
 
 ## 4. Layout and Spacing
 
+- Home pairs the iVector Lab masthead with the desk illustration. The ruled destination index sits beneath it. One illustrated margin previews the focused or hovered destination on desktop. Phone rows carry their own static icons.
+- Academic pages place their title and small pixel illustration in a pastel band. People cards group contact actions under a rule. Publication rows lead with the year and keep the citation and related links together.
+- The Virtual Lab control panel sits below the original map footprint. Both game dialogs use the same 44 px Close control. Staff editing places the current record and its draft actions before score moderation.
+
 - Use generous whitespace and consistent page gutters.
 - Keep reading widths comfortable.
 - Align section headings and content consistently.
@@ -56,7 +60,7 @@ Use the existing project's spacing scale if one exists. Otherwise define a small
 
 ## 5. Borders, Radius, and Shadows
 
-People uses square paper cards in role groups, with two columns from 768 px and one below. The portrait shares one fixed square with its initials fallback. Interests, skills, contact links, and approved metadata wrap in natural reading order. Skills use square labels, and individual contact or resource links carry their own focus and pressed states. Home and Virtual Lab destination links use a flat panel with a pixel backing for interaction feedback. Academic directories keep their editorial rows.
+People uses square paper cards in role groups, with two columns from 768 px and one below. The portrait shares one fixed square with its initials fallback. Interests, skills, contact links, and approved metadata wrap in natural reading order. Skills use square labels, and individual contact or resource links carry their own focus and pressed states. Virtual Lab destination links use a flat panel with a pixel backing for interaction feedback. Home uses a ruled destination index. Academic directories keep their editorial rows.
 
 - Prefer thin Warm Beige borders.
 - Use square corners for buttons, navigation tabs, menu controls, and Virtual Lab links. Keep subtle rounding on the scene container.

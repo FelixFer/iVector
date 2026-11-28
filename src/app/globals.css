@@ -114,6 +114,7 @@ a:focus-visible, a:active { color: var(--color-link-hover); }
 }
 
 .button-secondary { background: var(--color-paper); border-color: var(--color-control-border); color: var(--color-link); }
+.game-close { flex: none; width: 44px; padding: 0; margin-inline-start: auto; }
 .button:focus-visible, .button:active { background: var(--color-link-hover); color: var(--color-on-accent); }
 .button-secondary:focus-visible, .button-secondary:active { background: var(--color-surface); border-color: var(--color-link); color: var(--color-link-hover); }
 @media (hover: hover) and (pointer: fine) {

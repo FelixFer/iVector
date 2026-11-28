@@ -30,7 +30,7 @@ export default async function ResearchPage() {
             </li>
           ))}
         </ul>
-      ) : <p>No research areas listed.</p>}
+      ) : <p className={styles.empty}>No research areas listed.</p>}
       </DirectoryFilters>
     </AcademicPage>
   );

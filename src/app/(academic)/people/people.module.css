@@ -2,7 +2,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
-  gap: 1rem;
+  gap: clamp(0.85rem, 2.5vw, 1.5rem);
   padding: 0;
   margin: 0;
   list-style: none;
@@ -15,7 +15,7 @@
 .card {
   display: grid;
   gap: 0.75rem;
-  padding: clamp(0.9rem, 2.5vw, 1.4rem);
+  padding: clamp(0.9rem, 2.5vw, 1.6rem);
   border: 1px solid var(--color-border);
   background: var(--color-paper);
   overflow-wrap: anywhere;
@@ -31,7 +31,7 @@
 
 .identity h3 {
   min-width: 0;
-  font-size: clamp(1.125rem, 2vw, 1.35rem);
+  font-size: clamp(1.2rem, 2.5vw, 1.65rem);
   text-wrap: wrap;
 }
 
@@ -44,7 +44,7 @@
   aspect-ratio: 1;
   background: var(--color-blue);
   border: 1px solid var(--color-control-border);
-  color: var(--color-control-border);
+  color: var(--color-link);
   font: 700 clamp(1.125rem, 3vw, 1.65rem) / 1 var(--font-display);
   text-align: center;
   transition: border-color var(--motion-color-duration) ease-out;
@@ -88,7 +88,11 @@
   background: var(--color-surface);
   font-size: 0.8125rem;
 }
-.contact { gap: 0 0.65rem; }
+.contacts { min-width: 0; border-block-start: 1px solid var(--color-border); }
+.contact { gap: 0 0.85rem; }
+@media (max-width: 479px) {
+  .contacts { padding-block-end: 0.25rem; }
+}
 .meta { gap: 0.15rem 0.85rem; color: var(--color-muted); font-size: 0.8125rem; }
 .card:focus-within, .card:target {
   background: var(--color-green);

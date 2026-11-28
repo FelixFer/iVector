@@ -80,7 +80,6 @@
   border: 2px solid var(--color-control-border);
   background: var(--color-bg);
   color: var(--color-text);
-  box-shadow: 4px 4px 0 #19221e42;
   overflow: auto;
   overscroll-behavior: contain;
   font-family: var(--font-sans);
@@ -93,7 +92,7 @@
   align-items: center;
   gap: 0.85rem;
   padding: 1rem clamp(0.875rem, 3vw, 1.5rem);
-  background: var(--color-green);
+  background: var(--color-peach);
   border-bottom: 1px solid var(--color-control-border);
 }
 .lampPlate {
@@ -104,7 +103,6 @@
   height: 54px;
   background: var(--color-paper);
   border: 1px solid var(--color-control-border);
-  box-shadow: 2px 2px 0 var(--color-control-border);
 }
 .lampPlate svg { width: 40px; height: 40px; }
 .header h2 { font: 700 clamp(1.65rem, 3.5vw, 2.2rem)/1 var(--font-display); }
@@ -114,18 +112,6 @@
   line-height: 1.5;
 }
 .date { margin-top: 0.35rem; }
-.close {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 44px;
-  height: 44px;
-  margin-inline-start: auto;
-  padding: 0;
-  color: var(--color-text);
-  background: var(--color-paper);
-  border: 1px solid var(--color-control-border);
-}
 .layout {
   display: grid;
   grid-template: "board scores" auto "board controls" 1fr / minmax(0, 1.13fr) minmax(0, 1fr);
@@ -219,13 +205,16 @@
 .posted { margin-bottom: 0.35rem; font-size: 0.85rem; }
 .notice:empty, .posted:empty { display: none; }
 .tabs { display: none; }
-.close, .tabs button {
+.tabs button {
   transition: background-color var(--motion-color-duration) ease-out;
 }
 @media (hover: hover) and (pointer: fine) {
-  .close:hover, .tabs button:not([aria-selected="true"]):hover { background: var(--color-blue); }
+  .tabs button:not([aria-selected="true"]):hover { background: var(--color-blue); }
 }
-.close:active, .tabs button:active { box-shadow: inset 2px 2px 0 var(--color-border); }
+.tabs button:active { box-shadow: inset 2px 2px 0 var(--color-border); transition-duration: 0s; }
+@media (min-width: 768px) {
+  .layout:has(.roundControls) { grid-template-areas: "board scores" "controls scores"; }
+}
 @media (max-width: 767px) {
   .dialog { width: min(29rem, calc(100% - 1rem)); max-height: calc(100dvh - 1rem); }
   .header { gap: 0.65rem; padding: 0.75rem; }

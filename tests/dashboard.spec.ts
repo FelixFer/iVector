@@ -88,6 +88,19 @@ async function login(page: Page) {
 test.describe("configured dashboard with mocked services", () => {
   test.skip(!mocked, "Run with CMS_UI_MOCK=1 and the documented mock-service build URLs.");
 
+  test("phone record selection brings the editor into focus", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await mockCMS(page);
+    await login(page);
+    await page.getByRole("button", { name: "People", exact: true }).click();
+    const records = page.getByRole("complementary", { name: "People records" });
+    const record = records.getByRole("button", { name: /Felix Ferdinand/ });
+    await record.click();
+    await expect(record).toHaveAttribute("aria-current", "true");
+    await expect(page.getByRole("heading", { name: "Felix Ferdinand", exact: true })).toBeFocused();
+    await expect(page.getByRole("textbox", { name: "Name", exact: true })).toHaveValue("Felix Ferdinand");
+  });
+
   test("rejects incorrect credentials, then supports editing and logout", async ({ page }) => {
     await mockCMS(page);
     await page.goto("/dashboard/");

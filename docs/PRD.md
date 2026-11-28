@@ -101,7 +101,7 @@ News & Events must not appear in navigation, footer, homepage, or sitemap.
 - Present the laboratory name and concise introduction.
 - Provide Enter Virtual Lab and Explore Research calls to action.
 - Preview research areas and selected projects when verified records are available.
-- Include a concise About section.
+- Include About in the illustrated destination index.
 - Avoid unsupported metrics and repetitive content.
 
 ### FR-04 — About

@@ -37,25 +37,21 @@ The Virtual Lab may use a simplified header with the laboratory identity, page t
 
 ## 3. Home Page Sections
 
-1. Hero: institutional label, welcome heading, short introduction, Research and People CTAs, pixel-art workspace visual.
-2. Laboratory highlights: only verified facts; avoid invented counters.
-3. Research Areas: up to three or another approved number of concise previews when verified records are available.
-4. Selected Projects: a small number of previews when verified records are available.
-5. About the Laboratory: concise introduction and approved supporting image.
-6. Global footer.
+1. iVector Lab masthead, approved introduction, location, links to Virtual Lab and Research, and the pixel-art workspace.
+2. Illustrated destination index with links to About, Research, Projects, People, Publications, and Virtual Lab.
+3. Research areas and selected project previews when verified records are available.
+4. Global footer.
 
 Do not add News & Events or a blog feed.
 
 ## 4. About Page Sections
 
-1. Page introduction.
-2. Who We Are.
-3. Laboratory information.
-4. Vision & Mission, when approved content exists.
-5. Research Philosophy, when approved content exists.
-6. Our Environment with supplied photographs.
-7. Concise CTA to Research and People.
-8. Global footer.
+1. Approved introduction, affiliation, and location.
+2. Vision & Mission, when approved content exists.
+3. Research Philosophy, when approved content exists.
+4. Our Environment with supplied photographs.
+5. Links to Research and People.
+6. Global footer.
 
 Avoid repeating the same introduction in multiple sections.
 

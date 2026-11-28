@@ -3,6 +3,7 @@ import { PixelArrow } from "@/components/pixel-link";
 import pixel from "@/components/pixel-link.module.css";
 import { SupportingEntrance } from "@/components/supporting-entrance";
 import { WorkspaceAmbience } from "@/components/motion";
+import { AccentArt } from "@/components/accent-art";
 import Link from "next/link";
 import { loadContent } from "@/data/load-content";
 import { navigation, site } from "@/data/site";
@@ -30,12 +31,12 @@ function Previews({ kind, records }: {
 }
 
 export default async function HomePage() {
-  const { about, homeIntroduction, projects, researchAreas } = await loadContent();
+  const { homeIntroduction, projects, researchAreas } = await loadContent();
   return (
     <>
       <section className={`container ${styles.hero}`} aria-labelledby="welcome">
         <div className={styles.heroCopy}>
-          <h1 id="welcome">Welcome to<br />iVector Lab</h1>
+          <h1 id="welcome">{site.name}</h1>
           <p className={styles.intro}>
             {homeIntroduction.text ?? `${site.department}, ${site.university}.`}
           </p>
@@ -50,12 +51,27 @@ export default async function HomePage() {
             <Link className="button button-secondary" href="/research/">Explore Research</Link>
           </div>
         </div>
-        <div>
         <figure className={styles.illustration}>
-        <WorkspaceAmbience />
+          <WorkspaceAmbience />
         </figure>
-        </div>
       </section>
+
+      <SupportingEntrance>
+        <section id="about-the-lab" className={`container ${styles.explore}`}>
+          <h2>Explore iVector Lab</h2>
+          <ul className={styles.directory} role="list">
+            {navigation.filter(item => item.label !== "Home").map(({ href, label }) => (
+              <li key={href}>
+                <Link href={href} className={styles.destination}>
+                  <span className={styles.indexArt} data-illustration={label}><AccentArt kind={label} /></span>
+                  {label}
+                  <PixelArrow />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </SupportingEntrance>
 
       {researchAreas.length > 0 && (
         <section className={`container ${styles.section}`}>
@@ -71,29 +87,6 @@ export default async function HomePage() {
           <Link href="/projects/">All projects</Link>
         </section>
       )}
-      {about.introduction && (
-        <SupportingEntrance><section id="about-the-lab" className={`container ${styles.section}`}>
-          <h2>About the lab</h2>
-          <p>{about.introduction}</p>
-          <Link href="/about/">About iVector Lab</Link>
-        </section></SupportingEntrance>
-      )}
-
-      <section className={styles.explore}>
-        <div className="container">
-          <h2>Explore iVector Lab</h2>
-          <ul className={styles.directory}>
-            {navigation.slice(1).map(({ href, label }) => (
-              <li key={href}>
-                <Link href={href} className={pixel.panel}>
-                  {label}
-                  <PixelArrow />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
     </>
   );
 }

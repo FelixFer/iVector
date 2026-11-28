@@ -1,4 +1,4 @@
-.header { border-bottom: 1px solid var(--color-border); }
+.header { border-bottom: 1px solid var(--color-border); background: var(--color-paper); }
 
 .headerInner {
   position: relative;
@@ -26,15 +26,15 @@
 }
 
 .wordmark::before {
-  width: 0.6rem;
-  height: 0.6rem;
+  width: 0.75rem;
+  height: 0.75rem;
   background: var(--color-link);
+  clip-path: polygon(25% 0, 100% 0, 100% 75%, 75% 75%, 75% 100%, 0 100%, 0 25%, 25% 25%);
   content: "";
 }
 
 .affiliation {
   padding: 0.15rem 0.35rem;
-  background: var(--color-surface);
   color: var(--color-muted);
   font: 0.75rem / 1.4 var(--font-sans);
   white-space: nowrap;
@@ -58,7 +58,10 @@
 
 .desktopNav a:focus-visible, .mobileNav nav a:focus-visible, .desktopNav a:active, .mobileNav nav a:active { text-decoration: underline; }
 @media (hover: hover) and (pointer: fine) { .desktopNav a:hover, .mobileNav nav a:hover { text-decoration: underline; } }
-.desktopNav a[aria-current="page"], .mobileNav nav a[aria-current="page"] { background: var(--color-green); }
+.desktopNav a[aria-current="page"], .mobileNav nav a[aria-current="page"] {
+  background: var(--color-green);
+  box-shadow: inset 0 -2px var(--color-link);
+}
 .desktopNav .labLink, .mobileNav nav .labLink { background: var(--color-blue); color: var(--color-link); }
 
 .mobileNav summary {
@@ -98,7 +101,7 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 1.25rem 3rem;
-  padding-block: clamp(1.5rem, 4vw, 3rem);
+  padding-block: clamp(1rem, 3.5vw, 2rem);
 }
 
 .footerIdentity p { max-width: 39ch; color: var(--color-muted); font-size: 0.875rem; }

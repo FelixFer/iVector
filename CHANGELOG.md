@@ -4,6 +4,8 @@ Significant project changes are recorded here. Keep entries concise and date the
 
 ## Unreleased
 
+- Refreshed the site with an illustrated Home index, themed academic headings, clearer People contacts and citations, a consolidated lab control panel, consistent game controls, and an editing-first staff dashboard.
+
 - Added The Signal Box in the Research room, with three quick lamp-pattern puzzles, optional hints, and immediate answer feedback.
 
 - Added responsive People cards with fixed portrait fallbacks, optional skills and profile links, and staff editing for these fields. Added stepped backing motion to Home and Virtual Lab links and clearer feedback for academic rows.

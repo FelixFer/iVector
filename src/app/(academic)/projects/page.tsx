@@ -33,7 +33,7 @@ export default async function ProjectsPage() {
             </li>
           ))}
         </ul>
-      ) : <p>No projects listed.</p>}
+      ) : <p className={styles.empty}>No projects listed.</p>}
       </DirectoryFilters>
     </AcademicPage>
   );

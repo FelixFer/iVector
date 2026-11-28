@@ -8,8 +8,8 @@ export default function NotFound() {
     <>
       <SiteHeader />
       <main id="main" tabIndex={-1}>
-        <AcademicPage title="Page not found">
-          <p>The address may have changed. Use the navigation to find your page.</p>
+        <AcademicPage accent="Not found" title="Page not found">
+          <p>Check the address or return to the iVector Lab homepage.</p>
           <div className={styles.actions}><Link className="button" href="/">Back to home</Link></div>
         </AcademicPage>
       </main>

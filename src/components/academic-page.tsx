@@ -1,4 +1,5 @@
-import { PageAccent, type Accent } from "./page-accent";
+import { PageAccent } from "./page-accent";
+import type { Accent } from "./accent-art";
 import type { ReactNode } from "react";
 import type { Resource } from "@/data/content";
 import styles from "./academic-page.module.css";
@@ -6,7 +7,7 @@ import styles from "./academic-page.module.css";
 export function AcademicPage({ title, accent, children }: { title: string; accent?: Accent; children: ReactNode }) {
   return (
     <div className={`container ${styles.page}`}>
-      <header className={styles.heading}><h1>{title}</h1>{accent && <PageAccent kind={accent} />}</header>
+      <header className={styles.heading} data-accent={accent}><h1>{title}</h1>{accent && <PageAccent kind={accent} />}</header>
       {children}
     </div>
   );

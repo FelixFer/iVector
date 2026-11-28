@@ -22,18 +22,18 @@ export default async function PublicationsPage() {
           {publications.toSorted((first, second) => second.year - first.year)
             .map(({ id, title, authors, venue, year, paper }) => (
               <li key={id} id={recordAnchor(id)} data-record tabIndex={-1}>
-                <div className={styles.rowHeading}>
+                <time className={styles.meta} dateTime={String(year)}>{year}</time>
+                <div className={styles.citation}>
                   <h2 className={styles.publicationTitle}>{title}</h2>
-                  <span className={styles.meta}>{year}</span>
+                  <p>{authors.join(", ")}</p>
+                  <p><cite>{venue}</cite></p>
+                  {paper && <ResourceLinks links={[paper]} />}
+                  <RelatedRecords content={content} id={id} />
                 </div>
-                <p>{authors.join(", ")}</p>
-                <p><cite>{venue}</cite></p>
-                {paper && <ResourceLinks links={[paper]} />}
-                <RelatedRecords content={content} id={id} />
               </li>
             ))}
         </ul>
-      ) : <p>No publications listed.</p>}
+      ) : <p className={styles.empty}>No publications listed.</p>}
       </DirectoryFilters>
     </AcademicPage>
   );

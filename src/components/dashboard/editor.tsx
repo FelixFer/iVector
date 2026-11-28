@@ -58,7 +58,7 @@ export default function Editor({ value, entries, assets, dirty, busy, saved, onC
   return (
     <section className={styles.editor} aria-labelledby="editor-heading">
       <div className={styles.editorHeading}>
-        <h2 id="editor-heading">{saved ? entryLabel(value) : `Add ${sectionLabels[kind].toLowerCase()} record`}</h2>
+        <h2 id="editor-heading" tabIndex={-1}>{saved ? entryLabel(value) : `Add ${sectionLabels[kind].toLowerCase()} record`}</h2>
         <span className={styles.hint}>{dirty ? "Unsaved changes" : value.published ? "Published version available" : "Draft"}</span>
       </div>
       <form className={styles.form} onSubmit={event => { event.preventDefault(); onSave(); }}>
@@ -151,11 +151,16 @@ export default function Editor({ value, entries, assets, dirty, busy, saved, onC
         <div className={styles.actions}>
           <button className="button" type="submit" disabled={busy}>{busy ? "Working…" : "Save draft"}</button>
           {saved && <button className="button button-secondary" type="button" disabled={busy || dirty} onClick={() => onAction("publish")}>Publish saved draft</button>}
-          {saved && value.published && !singleton && <button className="button button-secondary" type="button" disabled={busy || dirty} onClick={() => onAction("unpublish")}>Unpublish</button>}
-          {saved && !value.published && !singleton && <button className="button button-secondary" type="button" disabled={busy} onClick={() => onAction("delete")}>Delete draft</button>}
           {saved && <button className={styles.textButton} type="button" disabled={busy} onClick={onReload}>Reload saved version</button>}
         </div>
         {dirty && saved && <p className={styles.hint}>Save your changes before publishing.</p>}
+        {saved && !singleton && <div className={styles.destructiveActions}>
+          {value.published ? (
+            <button className={styles.textButton} type="button" disabled={busy || dirty} onClick={() => onAction("unpublish")}>Unpublish</button>
+          ) : (
+            <button className={styles.textButton} type="button" disabled={busy} onClick={() => onAction("delete")}>Delete draft</button>
+          )}
+        </div>}
       </form>
     </section>
   );

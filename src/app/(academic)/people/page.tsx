@@ -57,13 +57,15 @@ export default async function PeoplePage() {
                       {[...new Set(skills)].map(skill => <li key={skill}>{skill}</li>)}
                     </ul>
                   )}
-                  {email && (
-                    <div className={cards.contact}>
-                      <a className={styles.email} href={`mailto:${email}`}>{email}</a>
-                      <CopyEmail email={email} />
+                  {(email || uniqueLinks.length > 0) && (
+                    <div className={cards.contacts}>
+                      {email && <div className={cards.contact}>
+                        <a className={styles.email} href={`mailto:${email}`}>{email}</a>
+                        <CopyEmail email={email} />
+                      </div>}
+                      <ResourceLinks links={uniqueLinks} />
                     </div>
                   )}
-                  <ResourceLinks links={uniqueLinks} />
                   {(studentId || nationality) && (
                     <p className={cards.meta}>
                       {studentId && <span>Student ID: {studentId}</span>}
@@ -76,7 +78,7 @@ export default async function PeoplePage() {
             })}
           </ul>
         </section>
-      )) : <p>No member profiles listed.</p>}
+      )) : <p className={styles.empty}>No member profiles listed.</p>}
       </DirectoryFilters>
     </AcademicPage>
   );

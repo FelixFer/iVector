@@ -56,8 +56,8 @@
 }
 
 .dialog {
-  width: min(37rem, calc(100% - 1.5rem));
-  max-height: calc(100dvh - 1.5rem);
+  width: min(37rem, calc(100% - 1rem));
+  max-height: calc(100dvh - 1rem);
   padding: 0;
   border: 2px solid var(--color-control-border);
   background: var(--color-bg);
@@ -79,7 +79,7 @@
   padding: 0.8rem clamp(0.75rem, 3vw, 1.4rem);
   background: var(--color-blue);
 }
-.header h2 { width: fit-content; }
+.header h2 { width: fit-content; font-size: clamp(1.45rem, 3.5vw, 2.2rem); line-height: 1; }
 .header p { margin-top: 0.2rem; font-size: 0.8rem; font-weight: 650; }
 .body {
   --lamp-size: 0.875rem;
@@ -100,6 +100,7 @@
   background: var(--color-paper);
 }
 .example { background: var(--color-blue); }
+.turn { border-color: var(--color-border); }
 .labels {
   margin: 0.45rem 0 0.2rem;
   color: var(--color-muted);
@@ -139,6 +140,7 @@
 .answers button:disabled { background: var(--color-surface); color: var(--color-muted); }
 .answers button[data-answer="incorrect"] { background: var(--color-peach); color: var(--color-text); }
 .answers button[data-answer="correct"] { background: var(--color-green); color: var(--color-text); }
+.answers button[data-answer] { transition-duration: 0s; }
 .feedback:empty { position: absolute; }
 .feedback:not(:empty) { padding: 0.4rem 0.6rem; background: var(--color-peach); }
 

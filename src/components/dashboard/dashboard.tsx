@@ -109,9 +109,14 @@ export default function Dashboard() {
   }, [authenticated]);
 
   function mayDiscard() { return !dirty || window.confirm("Discard unsaved changes?"); }
+  function focusEditorOnPhone() {
+    if (!window.matchMedia("(max-width: 767px)").matches) return;
+    requestAnimationFrame(() => document.getElementById("editor-heading")?.focus());
+  }
   function select(entry: CmsEntry | null, nextSection = section) {
-    if (!mayDiscard()) return;
+    if (!mayDiscard()) return false;
     setSection(nextSection); setValue(entry ? structuredClone(entry) : null); setEditingId(entry?.id ?? null); setDirty(false); setMessage(""); setError("");
+    return true;
   }
   function change(entry: CmsEntry) { setValue(entry); setDirty(true); }
   function accept(entry: CmsEntry) {
@@ -209,16 +214,23 @@ export default function Dashboard() {
           setAuthenticated(false); setEntries([]); setAssets([]); setValue(null); setEditingId(null); setDirty(false); selectedOnce.current = false; setPassword(""); setMessage("Signed out.");
         });
       }}>Sign out</button></div>
-      <GameScores token={async () => { const session = await (await auth()).getSession(); const token = session.data?.session?.token; if (!token) throw new Error("Sign in again."); return token; }} />
       <nav className={styles.tabs} aria-label="Content sections">{(Object.entries(sectionLabels) as [CmsKind, string][]).map(([kind, label]) => <button key={kind} type="button" aria-current={section === kind ? "true" : undefined} disabled={busy} onClick={() => select(entries.find(entry => entry.kind === kind) ?? null, kind)}>{label}</button>)}</nav>
       <div className={styles.layout}>
         <aside className={styles.directory} aria-label={`${sectionLabels[section]} records`}>
-          {(!["home", "about"].includes(section) || !entries.some(entry => entry.kind === section)) && <button className="button button-secondary" type="button" disabled={busy} onClick={() => { if (!mayDiscard()) return; setValue(blankEntry(section, Math.max(0, ...entries.map(entry => entry.order)) + 1)); setEditingId(null); setDirty(false); setError(""); setMessage(""); }}>Add record</button>}
-          <ul className={styles.records}>{entries.filter(entry => entry.kind === section).map(entry => <li key={entry.id}><button type="button" aria-current={editingId === entry.id ? "true" : undefined} disabled={busy} onClick={() => select(entry)}><span>{entryLabel(entry)}</span><small>{entry.published ? "Published" : "Draft"}</small></button></li>)}</ul>
+          {(!["home", "about"].includes(section) || !entries.some(entry => entry.kind === section)) && <button className="button button-secondary" type="button" disabled={busy} onClick={() => {
+            if (!mayDiscard()) return;
+            setValue(blankEntry(section, Math.max(0, ...entries.map(entry => entry.order)) + 1));
+            setEditingId(null); setDirty(false); setError(""); setMessage("");
+            focusEditorOnPhone();
+          }}>Add record</button>}
+          <ul className={styles.records}>{entries.filter(entry => entry.kind === section).map(entry => <li key={entry.id}><button type="button" aria-current={editingId === entry.id ? "true" : undefined} disabled={busy} onClick={() => {
+            if (select(entry)) focusEditorOnPhone();
+          }}><span>{entryLabel(entry)}</span><small>{entry.published ? "Published" : "Draft"}</small></button></li>)}</ul>
           {!entries.some(entry => entry.kind === section) && <p className={styles.hint}>No records in this section.</p>}
         </aside>
         {value ? <Editor key={`${section}-${editingId ?? "new"}`} value={value} entries={entries} assets={assets} dirty={dirty} busy={busy} saved={editingId !== null} onChange={change} onSave={() => void save()} onAction={action => void act(action)} onUpload={upload} getImageUrl={getImageUrl} onReload={() => { if (mayDiscard()) void run(async () => { const result = await request<{ entries: CmsEntry[]; assets: CmsAsset[] }>("/entries"); setEntries(result.entries); setAssets(result.assets); const current = result.entries.find(entry => entry.id === editingId); setValue(current ?? null); setEditingId(current?.id ?? null); setDirty(false); }); }} /> : <p className={styles.hint}>Select a record or add one to start editing.</p>}
       </div>
+      <GameScores token={async () => { const session = await (await auth()).getSession(); const token = session.data?.session?.token; if (!token) throw new Error("Sign in again."); return token; }} />
     </>}
   </>;
 }

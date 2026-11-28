@@ -6,6 +6,7 @@ import {
   useState,
   type Ref,
 } from "react";
+import { GameClose } from "@/components/game-close";
 import {
   dailyBoard,
   power,
@@ -314,27 +315,7 @@ export default function LightTheLab({
               <time dateTime={board.day}>{dateLabel}</time>
             </p>
           </div>
-          <button
-            className={styles.close}
-            type="button"
-            aria-label="Close"
-            onClick={close}
-          >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 16 16"
-              width="16"
-              height="16"
-              shapeRendering="crispEdges"
-            >
-              <path
-                d="M3 3l10 10M13 3 3 13"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-              />
-            </svg>
-          </button>
+          <GameClose onClick={close} />
         </header>
         <div className={styles.tabs} role="tablist" aria-label="Game panels">
           {["game", "scores"].map((panel) => (

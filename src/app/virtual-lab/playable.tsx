@@ -172,6 +172,12 @@ export default function Playable() {
       </>}
     </div>
     {ready && <div className={styles.controls}>
+      <div className={styles.location}>
+        <p role="status">{room}</p>
+        <p className={styles.hint}>You are the blue character.</p>
+        <p aria-live="polite" className={styles.hint}>{blocked ? `Use the doorway to reach ${blocked.label} Guide.` : ""}</p>
+        {nearby && <button type="button" className="button" onClick={event => talk(nearby, event.currentTarget)}>Talk to {nearby.label} Guide</button>}
+      </div>
       <div className={styles.directions} role="group" aria-label="Movement controls">
         {(["up", "left", "down", "right"] as const).map(direction => <button type="button" className={`button button-secondary ${styles[direction]}`} key={direction}
           aria-label={`Move ${direction}`} onBlur={stop}
@@ -184,12 +190,6 @@ export default function Playable() {
           onClick={event => { if (event.detail === 0) { setFacing(direction); const next = move(currentPosition.current, vectors[direction], 0.05); currentPosition.current = next; currentFacing.current = direction; setPosition(next); } }}>
           <span aria-hidden="true">{arrows[direction]}</span>
         </button>)}
-      </div>
-      <div className={styles.location}>
-        <p role="status">{room}</p>
-        <p className={styles.hint}>You are the blue character.</p>
-        <p aria-live="polite" className={styles.hint}>{blocked ? `Use the doorway to reach ${blocked.label} Guide.` : ""}</p>
-        {nearby && <button type="button" className="button" onClick={event => talk(nearby, event.currentTarget)}>Talk to {nearby.label} Guide</button>}
       </div>
       <button type="button" className="button button-secondary" onClick={entrance}>Return to entrance</button>
     </div>}
