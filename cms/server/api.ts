@@ -88,7 +88,7 @@ export function createCmsHandler({ repository, storage, verifyToken, ownerId, al
       catch { throw new CmsError(401, "Your session expired. Sign in again."); }
       if (userId !== ownerId) throw new CmsError(403, "This account does not have dashboard access.");
       const path = new URL(request.url).pathname.replace(/\/$/, "");
-      if (path === "/entries" && request.method === "GET") return respond(await repository.list());
+      if (path === "/entries" && request.method === "GET") return respond({ ...await repository.list(), supportsAlternateName: true });
       if (path === "/entries" && request.method === "POST") return respond({ entry: await repository.create(await body(request) as EntryInput) }, 201);
       const record = /^\/entries\/([^/]+)(?:\/(publish|unpublish))?$/.exec(path);
       if (record) {

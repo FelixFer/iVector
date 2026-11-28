@@ -13,8 +13,9 @@
 }
 
 .card {
+  container-type: inline-size;
   display: grid;
-  gap: 0.75rem;
+  gap: 1.1rem;
   padding: clamp(0.9rem, 2.5vw, 1.6rem);
   border: 1px solid var(--color-border);
   background: var(--color-paper);
@@ -24,9 +25,21 @@
 }
 
 .identity {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "portrait names";
   align-items: center;
-  gap: clamp(0.75rem, 2vw, 1rem);
+  gap: 0.55rem clamp(0.85rem, 2vw, 1.25rem);
+}
+.identity:has(.meta) {
+  grid-template-areas: "portrait names" "portrait meta";
+}
+.names { grid-area: names; }
+.identity:has(.meta) .names { align-self: end; }
+.names p {
+  margin-block-start: 0.25rem;
+  color: var(--color-muted);
+  font-size: 0.9375rem;
 }
 
 .identity h3 {
@@ -36,10 +49,10 @@
 }
 
 .portrait {
+  grid-area: portrait;
   position: relative;
   display: grid;
   place-items: center;
-  flex: none;
   width: clamp(64px, 12vw, 88px);
   aspect-ratio: 1;
   background: var(--color-blue);
@@ -59,24 +72,39 @@
   background: var(--color-blue);
 }
 
-.portrait::after {
+.portrait::before, .portrait::after {
   position: absolute;
-  inset: -3px;
+  z-index: 1;
+  width: 15px;
+  height: 15px;
   content: "";
   pointer-events: none;
-  color: var(--color-control-border);
-  transition: color var(--motion-color-duration) ease-out;
-  background:
-    linear-gradient(currentColor, currentColor) top left / 8px 2px,
-    linear-gradient(currentColor, currentColor) top left / 2px 8px,
-    linear-gradient(currentColor, currentColor) bottom right / 8px 2px,
-    linear-gradient(currentColor, currentColor) bottom right / 2px 8px;
-  background-repeat: no-repeat;
+  background-color: var(--corner-ink, var(--color-control-border));
+  transition: background-color var(--motion-color-duration) ease-out;
+  clip-path: polygon(0 3px, 3px 3px, 3px 0, 100% 0, 100% 3px, 6px 3px, 6px 6px, 3px 6px, 3px 100%, 0 100%);
 }
+.portrait::before { top: -3px; left: -3px; }
+.portrait::after { bottom: -3px; right: -3px; transform: rotate(180deg); }
 
-.interests { color: var(--color-text); }
-.skills, .contact, .meta { display: flex; flex-wrap: wrap; align-items: center; }
+.meta {
+  grid-area: meta;
+  align-self: start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+  margin: 0;
+  line-height: 1.45;
+}
+.meta dt { color: var(--color-muted); font-size: 0.75rem; }
+.meta dd { margin: 0; font-size: 0.875rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+@container (max-width: 20rem) {
+  .identity:has(.meta) { grid-template-areas: "portrait names" "meta meta"; row-gap: 1rem; }
+  .identity:has(.meta) .names { align-self: center; }
+}
+.details h4 { margin: 0 0 0.35rem; font-size: 0.8125rem; color: var(--color-muted); }
 .skills {
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.4rem;
   padding: 0;
   margin: 0;
@@ -88,24 +116,21 @@
   background: var(--color-surface);
   font-size: 0.8125rem;
 }
-.contacts { min-width: 0; border-block-start: 1px solid var(--color-border); }
-.contact { gap: 0 0.85rem; }
-@media (max-width: 479px) {
-  .contacts { padding-block-end: 0.25rem; }
-}
-.meta { gap: 0.15rem 0.85rem; color: var(--color-muted); font-size: 0.8125rem; }
-.card:focus-within, .card:target {
+.contacts { min-width: 0; padding-block-start: 0.5rem; border-block-start: 1px solid var(--color-border); }
+.contact { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 0.5rem; }
+.contact a { justify-self: start; }
+.card:has(a, button):focus-within, .card:target {
+  --corner-ink: var(--color-link);
   background: var(--color-green);
   border-color: var(--color-control-border);
 }
 .card:focus-visible { outline: 2px solid var(--color-link); }
 .card:focus-within .portrait { border-color: var(--color-link); }
-.card:focus-within .portrait::after { color: var(--color-link); }
 @media (hover: hover) and (pointer: fine) {
   .card:has(a, button):hover {
+    --corner-ink: var(--color-link);
     background: var(--color-green);
     border-color: var(--color-control-border);
   }
   .card:has(a, button):hover .portrait { border-color: var(--color-link); }
-  .card:has(a, button):hover .portrait::after { color: var(--color-link); }
 }

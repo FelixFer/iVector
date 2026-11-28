@@ -18,6 +18,7 @@ type EditorProps = {
   value: CmsEntry;
   entries: CmsEntry[];
   assets: CmsAsset[];
+  supportsAlternateName: boolean;
   dirty: boolean;
   busy: boolean;
   saved: boolean;
@@ -29,7 +30,7 @@ type EditorProps = {
   getImageUrl: (id: string) => Promise<string>;
 };
 
-export default function Editor({ value, entries, assets, dirty, busy, saved, onChange, onSave, onAction, onReload, onUpload, getImageUrl }: EditorProps) {
+export default function Editor({ value, entries, assets, supportsAlternateName, dirty, busy, saved, onChange, onSave, onAction, onReload, onUpload, getImageUrl }: EditorProps) {
   const { draft: fields, kind } = value;
   const [preview, setPreview] = useState({ id: "", url: "" });
   const [photoError, setPhotoError] = useState("");
@@ -81,6 +82,7 @@ export default function Editor({ value, entries, assets, dirty, busy, saved, onC
         </>}
         {kind === "person" && <>
           <div className={styles.pair}>{field("name", "Name")}{field("role", "Role")}</div>
+          {supportsAlternateName && field("alternateName", "Alternate name (optional)")}
           <div className={styles.pair}>{field("studentId", "Student ID")}{field("email", "Email", false, "email")}</div>
           <div className={styles.pair}>{field("nationality", "Nationality")}{field("initials", "Portrait initials")}</div>
           {field("interests", "Research interests", true)}

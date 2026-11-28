@@ -33,6 +33,12 @@ Do not imply that a paper or repository belongs to a project unless verified.
 
 ## 5. People
 
+Use this request when collecting a profile from a member:
+
+> What name should appear on your public card? What one to three research interests would you like to share, and which link should visitors open first? You can also send an alternate spelling or name in another script, skills, additional professional links, and a portrait you approve for publication. For a portrait, include its credit and permission.
+
+Preserve the member’s spelling and script. Show a distinct alternate name below the primary name. A personal website, official university profile, GitHub, ORCID, or Google Scholar can serve as the sole link. Keep biographies and current-work summaries outside the card.
+
 Verify:
 - Full name and preferred public form.
 - Academic role.

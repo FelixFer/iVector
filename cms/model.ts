@@ -6,7 +6,7 @@ export type CmsKind = (typeof kinds)[number];
 export type CmsFields = {
   text?: string; introduction?: string; vision?: string; mission?: string; philosophy?: string;
   title?: string; description?: string; category?: string; subtitle?: string; year?: number;
-  name?: string; role?: string; studentId?: string; email?: string; nationality?: string;
+  name?: string; alternateName?: string; role?: string; studentId?: string; email?: string; nationality?: string;
   initials?: string; interests?: string; profileUrl?: string; authors?: string[]; venue?: string;
   skills?: string[]; websiteUrl?: string;
   paperUrl?: string; codeUrl?: string; demoUrl?: string; links?: local.Resource[]; relatedIds?: string[];
@@ -31,7 +31,7 @@ const allowed: Record<CmsKind, readonly string[]> = {
   about: ["introduction", "vision", "mission", "philosophy", ...photoFields],
   researchArea: common,
   project: [...common, "subtitle", "year", "paperUrl", "codeUrl", "demoUrl", "links"],
-  person: ["name", "role", "studentId", "email", "nationality", "initials", "interests", "skills", "websiteUrl", "profileUrl", "links", "relatedIds", ...photoFields],
+  person: ["name", "alternateName", "role", "studentId", "email", "nationality", "initials", "interests", "skills", "websiteUrl", "profileUrl", "links", "relatedIds", ...photoFields],
   publication: ["title", "authors", "venue", "year", "paperUrl", "relatedIds"],
 };
 
@@ -59,6 +59,7 @@ export function validateDraft(kind: CmsKind, input: unknown): CmsFields {
   for (const [key, value] of Object.entries(input)) {
     if (!allowed[kind].includes(key)) throw new Error(`Unsupported field: ${key}.`);
     if (value === undefined || value === "") continue;
+    if (key === "alternateName" && typeof value === "string" && !value.trim()) continue;
     if (key === "year") {
       if (!Number.isInteger(value) || Number(value) < 1900 || Number(value) > new Date().getFullYear() + 1) throw new Error("Invalid year.");
       output[key] = value;
@@ -84,7 +85,9 @@ export function validateDraft(kind: CmsKind, input: unknown): CmsFields {
   }
   if (output.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(output.email))) throw new Error("Invalid email.");
   if (output.studentId && !/^\d+$/.test(String(output.studentId))) throw new Error("Student ID must contain digits only.");
-  return output as CmsFields;
+  const fields = output as CmsFields;
+  if (fields.alternateName && !local.memberAlternateName(fields.name ?? "", fields.alternateName)) delete fields.alternateName;
+  return fields;
 }
 export function validatePublish(entry: CmsEntry): void {
   const f = validateDraft(entry.kind, entry.draft);
@@ -128,7 +131,7 @@ export function decodePublished(entries: PublishedEntry[], assets: CmsAsset[]): 
     } else if (entry.kind === "person") {
       people.push({
         id: entry.id, relatedIds: f.relatedIds, name: required("name"), role: required("role"),
-        studentId: f.studentId, email: f.email, nationality: f.nationality, initials: f.initials,
+        alternateName: f.alternateName, studentId: f.studentId, email: f.email, nationality: f.nationality, initials: f.initials,
         interests: f.interests, skills: f.skills, websiteUrl: f.websiteUrl ? url(f.websiteUrl) : undefined, links: f.links,
         profile: f.profileUrl ? { label: "Official profile", href: url(f.profileUrl) } : undefined,
         photo: photo(f),
@@ -196,7 +199,7 @@ export const seedEntries: CmsEntry[] = [
     id: person.id,
     kind: "person" as const,
     draft: {
-      name: person.name, role: person.role, studentId: person.studentId, email: person.email,
+      name: person.name, alternateName: person.alternateName, role: person.role, studentId: person.studentId, email: person.email,
       nationality: person.nationality, initials: person.initials, interests: person.interests,
       skills: person.skills ? [...person.skills] : undefined, websiteUrl: person.websiteUrl,
       links: person.links ? [...person.links] : undefined, profileUrl: person.profile?.href,

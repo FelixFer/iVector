@@ -12,14 +12,18 @@ Backup restoration was subsequently verified on 2026-11-17 in the isolated `cms-
 
 People profile additions use optional JSON fields for skills, personal website URL, and social or professional links. Enter one skill per line. Saving trims entries and removes blank lines. Use the existing draft and publish actions, then rebuild the private export to review the public card. Run the updated shared validator in the deployed CMS Function and the local build and restore tools before saving these fields.
 
-For an update confined to People, deploy the prebuilt `ivectorcms` Function and verify the staff origins against `CMS_ALLOWED_ORIGINS`. The game uses its own origin list. After the Function accepts the updated model, use the new dashboard and run `cms:check`, `cms:build`, and `cms:verify` to review published content.
+The optional People field `alternateName` carries a member-supplied spelling through draft, publication and static export. Saving removes whitespace-only values and equivalents of the primary name. The dashboard shows the field only when the authenticated `GET /entries` response includes `supportsAlternateName: true`.
+
+Released on 2026-11-28 as production deployment 6 of `ivectorcms`. The staff-origin and unauthenticated-access checks passed after release. The existing published content passed the updated read-only validator.
+
+For a People update, bundle the current validator, deploy the prebuilt `ivectorcms` Function, and verify the staff origins against `CMS_ALLOWED_ORIGINS`. The scoped command below retains existing Function environment variables. After release, use the updated dashboard and run `cms:check`, `cms:build`, and `cms:verify` for a private build of the published records.
 
 The CLI native-package staging could not spawn npm on this Windows installation. `neon.ts` therefore deploys a prebuilt archive. Prepare it with these commands, then deploy using private environment values:
 
 ```powershell
 npm.cmd install --prefix .cms/function --no-save --package-lock=false --ignore-scripts --cpu=arm64 --os=linux --libc=glibc sharp@0.35.5
 node scripts/cms-bundle.mjs
-npx.cmd --offline neon@latest deploy --env .env.local
+npx.cmd --offline neon@latest functions deploy ivectorcms --project-id broad-queen-70865087 --branch production --src .cms/function --no-bundle
 ```
 
 The archive bundles the handler and ships Sharp's Linux ARM64 glibc dependencies. `.cms/` and private environment files remain ignored. The Function uses `CMS_DATABASE_URL`, never the automatically injected owner connection. No website deployment is performed by this command.

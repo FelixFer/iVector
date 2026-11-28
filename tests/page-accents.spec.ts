@@ -28,13 +28,23 @@ test("academic accents stay decorative and still under reduced motion", async ({
 });
 
 test("email copying reports success and failure while keeping mail links", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 900 });
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (text: string) => { (window as unknown as { copied: string }).copied = text; } } });
   });
   await page.goto("/people/");
   const copy = page.getByRole("button", { name: "Copy email 611521418@gms.ndhu.edu.tw", exact: true });
+  const address = page.getByRole("link", { name: "611521418@gms.ndhu.edu.tw", exact: true });
+  await copy.scrollIntoViewIfNeeded();
+  const before = (await copy.boundingBox())!;
+  const emailBox = (await address.boundingBox())!;
+  expect(before.height).toBeGreaterThanOrEqual(44);
+  expect(before.x).toBeGreaterThanOrEqual(emailBox.x + emailBox.width);
+  expect(Math.abs(before.y + before.height / 2 - emailBox.y - emailBox.height / 2)).toBeLessThan(1);
   await copy.click();
-  await expect(page.getByText("Copied", { exact: true })).toBeVisible();
+  await expect(copy).toHaveText("Copied");
+  await expect(page.getByRole("status").filter({ hasText: "Email copied." })).toHaveCount(1);
+  expect(await copy.boundingBox()).toEqual(before);
   expect(await page.evaluate(() => (window as unknown as { copied: string }).copied)).toBe("611521418@gms.ndhu.edu.tw");
   await expect(page.getByText("Copied", { exact: true })).toHaveCount(0);
   await page.evaluate(() => { navigator.clipboard.writeText = async () => { throw new Error("denied"); }; });

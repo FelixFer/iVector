@@ -56,21 +56,27 @@ test("optional profile details survive publication and can be cleared", () => {
   const entries = approved();
   const member = entries[2];
   const draft = validateDraft("person", {
-    ...member.draft, skills: [" TypeScript ", "", "  ", "React", "React"],
+    ...member.draft, alternateName: "  測試姓名  ", skills: [" TypeScript ", "", "  ", "React", "React"],
     websiteUrl: "https://member.example.test",
     links: [{ label: " GitHub ", href: "https://code.example.test/member" }],
   });
   entries[2] = { ...member, draft };
+  expect(toPublishedSnapshot(entries, []).people[0].alternateName).toBeUndefined();
   expect(toPublishedSnapshot(entries, []).people[0].skills).toBeUndefined();
   entries[2] = { ...entries[2], published: draft };
   const snapshot = toPublishedSnapshot(entries, []);
   expect(validateSnapshot(JSON.parse(JSON.stringify(snapshot))).people[0]).toMatchObject({
+    alternateName: "測試姓名",
     skills: ["TypeScript", "React"],
     websiteUrl: "https://member.example.test/",
     links: [{ label: "GitHub", href: "https://code.example.test/member" }],
     profile: member.draft.profileUrl ? { href: member.draft.profileUrl } : undefined,
   });
   expect(validateDraft("person", { skills: ["", " "] })).toEqual({});
+  for (const alternateName of ["", "   ", "  ÁLEX   LI "]) {
+    expect(validateDraft("person", { alternateName, name: "Álex Li" })).toEqual({ name: "Álex Li" });
+  }
+  expect(() => validateDraft("person", { alternateName: 42 })).toThrow("Invalid alternateName");
   expect(() => validateDraft("person", { skills: [null] })).toThrow("Invalid skill");
   expect(() => validateDraft("person", { websiteUrl: "javascript:alert(1)" })).toThrow("HTTP");
   expect(() => validateDraft("person", { links: [{ label: "", href: "https://example.test" }] })).toThrow("Link label");

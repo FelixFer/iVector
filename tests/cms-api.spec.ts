@@ -46,6 +46,7 @@ test("CMS verifies signed, unexpired owner tokens before any data access", async
   expect(f.calls()).toBe(0);
   const response = await f.handler(new Request(`${origin}/entries`, { headers: { Authorization: `Bearer ${await f.token()}`, Origin: origin } }));
   expect(response.status).toBe(200);
+  expect(await response.json()).toMatchObject({ supportsAlternateName: true });
   expect(f.calls()).toBe(1);
 });
 

@@ -33,7 +33,7 @@ const mocked = process.env.CMS_UI_MOCK === "1";
 
 async function mockCMS(page: Page) {
   let signedIn = false;
-  const state = { entries: structuredClone(seedEntries), failSave: false, expired: false, recoveryRequested: false, reset: false };
+  const state = { entries: structuredClone(seedEntries), supportsAlternateName: true, failSave: false, expired: false, recoveryRequested: false, reset: false };
   const origin = new URL(test.info().project.use.baseURL ?? "http://127.0.0.1:4173").origin;
   const headers = { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Credentials": "true", "Access-Control-Expose-Headers": "set-auth-jwt", "Access-Control-Allow-Headers": "*", "Access-Control-Allow-Methods": "GET,POST,PUT,DELETE,OPTIONS" };
   const payload = Buffer.from(JSON.stringify({ sub: "fixture-owner", exp: Math.floor(Date.now() / 1000) + 3600 })).toString("base64url");
@@ -58,7 +58,7 @@ async function mockCMS(page: Page) {
     const method = route.request().method();
     if (method === "OPTIONS") return route.fulfill({ status: 204, headers });
     if (!signedIn || state.expired) return route.fulfill({ status: 401, headers, json: { error: "Unauthorized" } });
-    if (path === "/entries" && method === "GET") return route.fulfill({ headers, json: { entries: state.entries, assets: [] } });
+    if (path === "/entries" && method === "GET") return route.fulfill({ headers, json: { entries: state.entries, assets: [], supportsAlternateName: state.supportsAlternateName || undefined } });
     if (state.failSave) return route.fulfill({ status: 409, headers, json: { error: "The record changed. Reload the saved version before trying again." } });
     const body = route.request().postDataJSON();
     if (method === "POST" && path === "/entries") {
@@ -90,12 +90,14 @@ test.describe("configured dashboard with mocked services", () => {
 
   test("phone record selection brings the editor into focus", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 900 });
-    await mockCMS(page);
+    const state = await mockCMS(page);
+    state.supportsAlternateName = false;
     await login(page);
     await page.getByRole("button", { name: "People", exact: true }).click();
     const records = page.getByRole("complementary", { name: "People records" });
     const record = records.getByRole("button", { name: /Felix Ferdinand/ });
     await record.click();
+    await expect(page.getByLabel("Alternate name (optional)")).toHaveCount(0);
     await expect(record).toHaveAttribute("aria-current", "true");
     await expect(page.getByRole("heading", { name: "Felix Ferdinand", exact: true })).toBeFocused();
     await expect(page.getByRole("textbox", { name: "Name", exact: true })).toHaveValue("Felix Ferdinand");
@@ -143,6 +145,8 @@ test.describe("configured dashboard with mocked services", () => {
     await page.getByRole("button", { name: "People", exact: true }).click();
     await expect(page.getByLabel("Record ID", { exact: true })).toHaveAttribute("readonly", "");
     await page.getByLabel("Research interests", { exact: true }).fill("Draft-only fixture text");
+    const alternate = page.getByLabel("Alternate name (optional)");
+    await alternate.fill("測試姓名");
     const skills = page.locator('textarea[name="skills"]');
     await skills.fill("Fixture skill\n");
     await skills.press("End");
@@ -160,20 +164,24 @@ test.describe("configured dashboard with mocked services", () => {
     await page.getByRole("button", { name: "People", exact: true }).click();
     await expect(skills).toHaveValue("Fixture skill\na");
     page.once("dialog", dialog => dialog.accept());
+    await expect(alternate).toHaveValue("測試姓名");
     await page.getByRole("button", { name: "Publish saved draft" }).click();
     await expect(page.getByRole("status").filter({ hasText: "current website has not changed" })).toBeVisible();
     expect(state.entries.find(entry => entry.id === "yu-chieh-ho")?.published?.interests).toBe("Draft-only fixture text");
     expect(state.entries.find(entry => entry.id === "yu-chieh-ho")?.published).toMatchObject({
+      alternateName: "測試姓名",
       skills: ["Fixture skill", "a"], websiteUrl: "https://profile.example.test/",
       links: [{ label: "GitHub", href: "https://code.example.test/member" }],
     });
     await skills.fill("");
+    await alternate.fill("");
     await page.getByRole("button", { name: "Save draft", exact: true }).click();
     await expect(page.getByRole("status").filter({ hasText: "Draft saved" })).toBeVisible();
     page.once("dialog", dialog => dialog.accept());
     await page.getByRole("button", { name: "Publish saved draft" }).click();
     await expect(page.getByRole("status").filter({ hasText: "current website has not changed" })).toBeVisible();
     expect(state.entries.find(entry => entry.id === "yu-chieh-ho")?.published?.skills).toBeUndefined();
+    expect(state.entries.find(entry => entry.id === "yu-chieh-ho")?.published?.alternateName).toBeUndefined();
     page.once("dialog", dialog => dialog.accept());
     await page.getByRole("button", { name: "Unpublish", exact: true }).click();
     await expect(page.getByRole("button", { name: "Delete draft", exact: true })).toBeVisible();

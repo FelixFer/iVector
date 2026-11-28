@@ -33,6 +33,7 @@ export type Person = {
   relatedIds?: readonly string[];
   id: string;
   name: string;
+  alternateName?: string;
   role: string;
   studentId?: string;
   email?: string;
@@ -45,6 +46,12 @@ export type Person = {
   profile?: Resource;
   photo?: Photo;
 };
+
+export function memberAlternateName(name: string, alternateName?: string) {
+  const alternate = alternateName?.trim();
+  const comparable = (value: string) => value.normalize("NFC").trim().replace(/\s+/gu, " ").toLowerCase();
+  return alternate && comparable(alternate) !== comparable(name) ? alternate : undefined;
+}
 
 export type Publication = {
   relatedIds?: readonly string[];

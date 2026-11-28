@@ -33,6 +33,7 @@ export default function Dashboard() {
   const [resetToken, setResetToken] = useState("");
   const [entries, setEntries] = useState<CmsEntry[]>([]);
   const [assets, setAssets] = useState<CmsAsset[]>([]);
+  const [supportsAlternateName, setSupportsAlternateName] = useState(false);
   const [section, setSection] = useState<CmsKind>("home");
   const [value, setValue] = useState<CmsEntry | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -66,17 +67,27 @@ export default function Dashboard() {
     return result as T;
   }, []);
 
-  const load = useCallback(async () => {
-    const result = await request<{ entries: CmsEntry[]; assets: CmsAsset[] }>("/entries");
-    if (!mounted.current) return;
+  const loadEntries = useCallback(async () => {
+    const result = await request<{ entries: CmsEntry[]; assets: CmsAsset[]; supportsAlternateName?: boolean }>("/entries");
     const ordered = [...result.entries].sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
-    setEntries(ordered); setAssets(result.assets); setAuthenticated(true);
+    if (mounted.current) {
+      setEntries(ordered);
+      setAssets(result.assets);
+      setSupportsAlternateName(result.supportsAlternateName === true);
+    }
+    return ordered;
+  }, [request]);
+
+  const load = useCallback(async () => {
+    const ordered = await loadEntries();
+    if (!mounted.current) return;
+    setAuthenticated(true);
     if (!selectedOnce.current) {
       const home = ordered.find(entry => entry.kind === "home") ?? null;
       setValue(home); setEditingId(home?.id ?? null); setSection("home");
       selectedOnce.current = true;
     }
-  }, [request]);
+  }, [loadEntries]);
 
   useEffect(() => {
     mounted.current = true;
@@ -228,7 +239,7 @@ export default function Dashboard() {
           }}><span>{entryLabel(entry)}</span><small>{entry.published ? "Published" : "Draft"}</small></button></li>)}</ul>
           {!entries.some(entry => entry.kind === section) && <p className={styles.hint}>No records in this section.</p>}
         </aside>
-        {value ? <Editor key={`${section}-${editingId ?? "new"}`} value={value} entries={entries} assets={assets} dirty={dirty} busy={busy} saved={editingId !== null} onChange={change} onSave={() => void save()} onAction={action => void act(action)} onUpload={upload} getImageUrl={getImageUrl} onReload={() => { if (mayDiscard()) void run(async () => { const result = await request<{ entries: CmsEntry[]; assets: CmsAsset[] }>("/entries"); setEntries(result.entries); setAssets(result.assets); const current = result.entries.find(entry => entry.id === editingId); setValue(current ?? null); setEditingId(current?.id ?? null); setDirty(false); }); }} /> : <p className={styles.hint}>Select a record or add one to start editing.</p>}
+        {value ? <Editor key={`${section}-${editingId ?? "new"}`} value={value} entries={entries} assets={assets} supportsAlternateName={supportsAlternateName} dirty={dirty} busy={busy} saved={editingId !== null} onChange={change} onSave={() => void save()} onAction={action => void act(action)} onUpload={upload} getImageUrl={getImageUrl} onReload={() => { if (mayDiscard()) void run(async () => { const records = await loadEntries(); const current = records.find(entry => entry.id === editingId); setValue(current ?? null); setEditingId(current?.id ?? null); setDirty(false); }); }} /> : <p className={styles.hint}>Select a record or add one to start editing.</p>}
       </div>
       <GameScores token={async () => { const session = await (await auth()).getSession(); const token = session.data?.session?.token; if (!token) throw new Error("Sign in again."); return token; }} />
     </>}

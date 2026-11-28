@@ -60,7 +60,9 @@ Use the existing project's spacing scale if one exists. Otherwise define a small
 
 ## 5. Borders, Radius, and Shadows
 
-People uses square paper cards in role groups, with two columns from 768 px and one below. The portrait shares one fixed square with its initials fallback. Interests, skills, contact links, and approved metadata wrap in natural reading order. Skills use square labels, and individual contact or resource links carry their own focus and pressed states. Virtual Lab destination links use a flat panel with a pixel backing for interaction feedback. Home uses a ruled destination index. Academic directories keep their editorial rows.
+People uses natural-height paper cards in role groups, with two columns from 768 px and one below. The square portrait has stepped corners and a powder-blue initials fallback. The nameplate uses bold Plus Jakarta Sans, an optional alternate name, and labeled student ID and nationality. On narrow cards the metadata moves below the portrait. Supplied interests, skills and related records come before the ruled contact footer. The address wraps beside a fixed-width Copy button. Copied and a pixel check share the same button. Hover and keyboard focus tint actionable cards sage over 180 ms and deepen the portrait corners. Reduced motion applies these states immediately.
+
+Virtual Lab destination links use a flat panel with a pixel backing for interaction feedback. Home uses a ruled destination index. Academic directories keep their editorial rows.
 
 - Prefer thin Warm Beige borders.
 - Use square corners for buttons, navigation tabs, menu controls, and Virtual Lab links. Keep subtle rounding on the scene container.
