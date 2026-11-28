@@ -4,7 +4,6 @@ import { extname, isAbsolute, relative, resolve, sep } from "node:path";
 
 const root = resolve("out");
 const origin = "http://127.0.0.1:4173";
-const notFound = await readFile(resolve(root, "404.html"));
 const contentTypes = {
   ".css": "text/css",
   ".html": "text/html; charset=utf-8",
@@ -19,6 +18,18 @@ const contentTypes = {
   ".woff2": "font/woff2",
 };
 
+async function sendNotFound(request, response) {
+  if (request.method === "HEAD") {
+    response.writeHead(404, { "Content-Type": contentTypes[".html"] }).end();
+    return;
+  }
+  const page = await readFile(resolve(root, "404.html")).catch(error => {
+    if (error.code !== "ENOENT") console.error(error);
+    return '<!doctype html><html lang="en"><meta charset="utf-8"><title>Page not found</title><h1>Page not found</h1><p><a href="/">Back to home</a></p></html>';
+  });
+  response.writeHead(404, { "Content-Type": contentTypes[".html"] }).end(page);
+}
+
 createServer(async (request, response) => {
   if (request.method !== "GET" && request.method !== "HEAD") {
     response.writeHead(405, { Allow: "GET, HEAD" }).end();
@@ -30,7 +41,7 @@ createServer(async (request, response) => {
     const destination = resolve(root, `.${pathname}`, extname(pathname) ? "" : "index.html");
     const localPath = relative(root, destination);
     if (isAbsolute(localPath) || localPath === ".." || localPath.startsWith(`..${sep}`)) {
-      response.writeHead(404, { "Content-Type": contentTypes[".html"] }).end(request.method === "HEAD" ? undefined : notFound);
+      await sendNotFound(request, response);
       return;
     }
 
@@ -39,8 +50,7 @@ createServer(async (request, response) => {
     response.end(request.method === "HEAD" ? undefined : contents);
   } catch (error) {
     if (error instanceof URIError || ["ENOENT", "EISDIR", "ENOTDIR"].includes(error.code)) {
-      response.writeHead(404, { "Content-Type": contentTypes[".html"] });
-      response.end(request.method === "HEAD" ? undefined : notFound);
+      await sendNotFound(request, response);
     } else {
       response.writeHead(500).end();
       console.error(error);
