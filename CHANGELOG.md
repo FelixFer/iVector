@@ -4,6 +4,10 @@ Significant project changes are recorded here. Keep entries concise and date the
 
 ## Unreleased
 
+- Fixed mobile menu dismissal, made Home and About actions reflect published content, improved keyboard return to Virtual Lab movement, and refreshed missing-page responses after local rebuilds.
+
+- 2026-11-28: Reorganized People cards around portrait nameplates, optional academic details, and a compact email footer. The staff editor supports member-supplied alternate names on compatible CMS versions.
+
 - Refreshed the site with an illustrated Home index, themed academic headings, clearer People contacts and citations, a consolidated lab control panel, consistent game controls, and an editing-first staff dashboard.
 
 - Added The Signal Box in the Research room, with three quick lamp-pattern puzzles, optional hints, and immediate answer feedback.

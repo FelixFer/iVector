@@ -99,13 +99,14 @@ News & Events must not appear in navigation, footer, homepage, or sitemap.
 
 ### FR-03 — Home
 - Present the laboratory name and concise introduction.
-- Provide Enter Virtual Lab and Explore Research calls to action.
+- Provide Enter Virtual Lab. Feature Explore Research when the published directory has entries, or Meet the lab when People has entries and Research is empty.
 - Preview research areas and selected projects when verified records are available.
 - Include About in the illustrated destination index.
 - Avoid unsupported metrics and repetitive content.
 
 ### FR-04 — About
 - Present the laboratory's background and identity.
+- Offer Explore Research and Meet the lab when their published directories contain records. Give the first available action primary styling.
 - Present Vision & Mission only when official or approved content is available.
 - Explain research philosophy only using verified information.
 - Show real laboratory or campus imagery when supplied.
@@ -123,8 +124,8 @@ News & Events must not appear in navigation, footer, homepage, or sitemap.
 
 ### FR-07 — People
 - Group verified members by appropriate academic role.
-- Member profiles may include name, role, image, research interests, email, and personal website.
-- Hide incomplete optional profiles rather than inventing details.
+- Lead with the preferred public name and a portrait or initials. Include a distinct alternate name, student ID and nationality when supplied.
+- Follow with approved research interests, skills and related records. The contact footer supports email, copying the address, and distinct professional links. Sparse records show their available fields.
 
 ### FR-08 — Publications
 - Present publication title, authors, venue, year, and paper link when verified.
