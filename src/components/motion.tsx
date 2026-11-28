@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useAtmosphere } from "./atmosphere";
+import { WorkspaceArt } from "./workspace-art";
 const Motion = createContext({ paused: true, ready: false });
 export function MotionProvider({ children }: { children: ReactNode }) {
   const [paused, setPaused] = useState(true);
@@ -30,21 +31,24 @@ export function useSceneMotion() {
   return { ref, active: ready && !paused && visible && foreground, visible, foreground, paused, ready };
 }
 export function WorkspaceAmbience() {
-  const { ref, active, visible, foreground, paused, ready } = useSceneMotion();
+  const { ref, active, paused, ready } = useSceneMotion();
   const atmosphere = useAtmosphere();
-  const [phase, setPhase] = useState("idle");
+  const [passes, setPasses] = useState({ day: "idle", night: "idle" });
   useEffect(() => {
     if (!ready || !atmosphere.ready) return;
-    let next = phase;
-    if (paused) next = "settled";
-    else if (phase === "idle" && visible && foreground && atmosphere.lighting === "day") next = "running";
-    else if (phase === "running" && (!visible || !foreground || atmosphere.lighting === "night")) next = "settled";
-    if (next === phase) return;
+    const next = { ...passes };
+    for (const lighting of ["day", "night"] as const) {
+      const eligible = active && atmosphere.lighting === lighting;
+      if (paused || (passes[lighting] === "running" && !eligible)) next[lighting] = "settled";
+      else if (passes[lighting] === "idle" && eligible) next[lighting] = "running";
+    }
+    if (next.day === passes.day && next.night === passes.night) return;
     let cancelled = false;
-    queueMicrotask(() => { if (!cancelled) setPhase(next); });
+    queueMicrotask(() => { if (!cancelled) setPasses(next); });
     return () => { cancelled = true; };
-  }, [ready, atmosphere.ready, atmosphere.lighting, paused, visible, foreground, phase]);
-  return <div ref={ref} className="workspace-ambience" aria-hidden="true" data-active={active} data-cloud-state={phase}>
-    <svg viewBox="0 0 120 90" shapeRendering="crispEdges"><defs><clipPath id="cloud-window"><path d="M76 12h13v8H76zM91 12h13v8H91z" /></clipPath></defs><g clipPath="url(#cloud-window)"><path onAnimationEnd={() => setPhase("settled")} className="pixel-cloud" fill="#fff7e9" d="M77 16h2v-1h3v1h2v2h-7z" /></g></svg>
+  }, [ready, atmosphere.ready, atmosphere.lighting, active, paused, passes]);
+  return <div ref={ref} className="workspace-ambience" aria-hidden="true" data-active={active} data-cloud-state={passes.day} data-lamp-state={passes.night}>
+    <WorkspaceArt onCloudEnd={() => setPasses(previous => ({ ...previous, day: "settled" }))}
+      onLampEnd={() => setPasses(previous => ({ ...previous, night: "settled" }))} />
   </div>;
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import LightTheLab from "@/components/light-the-lab/game";
-import { LabMapArt } from "@/components/lab-map-art";
+import { LabMapArt, type AmbientRoom } from "@/components/lab-map-art";
 import { useSceneMotion } from "@/components/motion";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -35,7 +35,7 @@ export default function Playable() {
   const game = useRef<{ open: (control: HTMLElement) => void }>(null);
   const signalBox = useRef<{ open: (control: HTMLElement) => void }>(null);
   const dialog = useRef<HTMLDialogElement>(null);
-  const { ref: scene, active, visible, foreground } = useSceneMotion();
+  const { ref: scene, active, visible, foreground, ready: motionReady } = useSceneMotion();
   const currentPosition = useRef(spawn);
   const currentFacing = useRef<Direction>("down");
   const activity = useRef({ visible: true, foreground: true });
@@ -44,6 +44,18 @@ export default function Playable() {
   const nearby = guideNear(position);
   const signalReachable = canInspectSignalBox(position);
   const room = roomAt(position);
+  const [ambience, setAmbience] = useState<AmbientRoom | null>(null);
+  const visitedAmbientRooms = useRef(new Set<AmbientRoom>());
+  useEffect(() => {
+    if (!ready || !motionReady || !visible || !foreground || (room !== "People" && room !== "Publications")) return;
+    if (visitedAmbientRooms.current.has(room)) return;
+    visitedAmbientRooms.current.add(room);
+    if (!active) return;
+    const frame = requestAnimationFrame(() => {
+      if (!document.querySelector("dialog[open]")) setAmbience(room);
+    });
+    return () => { cancelAnimationFrame(frame); setAmbience(null); };
+  }, [ready, motionReady, visible, foreground, room, active]);
   const blocked = !nearby && guides.find(g => Math.hypot(g.x-position.x, g.y-position.y) <= 12 && !hasLineOfSight(position, g));
   const [wake, setWake] = useState<string | null>(null);
   const lastRoom = useRef(room);
@@ -66,9 +78,10 @@ export default function Playable() {
   function entrance() { stop(); currentPosition.current = spawn; currentFacing.current = "down"; setPosition(spawn); setFacing("down"); try { sessionStorage.removeItem("ivector-position-v1"); } catch {} scene.current?.focus({ preventScroll: true }); }
 
   function stop() { held.current.clear(); setWalking(false); }
+  function beforeDialog() { stop(); setAmbience(null); }
   function talk(selected: Guide, control: HTMLElement) {
     if (!hasLineOfSight(position, selected)) return;
-    stop(); origin.current = control;
+    beforeDialog(); origin.current = control;
     // Render the selected guide before native dialog focus and announcements run.
     flushSync(() => setGuide(selected));
     dialog.current?.showModal();
@@ -138,9 +151,9 @@ export default function Playable() {
         if (key === "e" && canOpenBook(position) && !event.repeat) { event.preventDefault(); game.current?.open(event.currentTarget); return; }
         if (key === "e" && nearby && !event.repeat) { event.preventDefault(); talk(nearby, event.currentTarget); }
       }}>
-      <LabMapArt />
-      {ready && <SignalBox ref={signalBox} reachable={signalReachable} stop={stop} />}
-      {ready && <LightTheLab ref={game} reachable={canOpenBook(position)} inProjects={room === "Projects"} beforeOpen={stop} afterClose={stop} />}
+      <LabMapArt ambience={active && ambience === room ? ambience : null} />
+      {ready && <SignalBox ref={signalBox} reachable={signalReachable} stop={beforeDialog} />}
+      {ready && <LightTheLab ref={game} reachable={canOpenBook(position)} inProjects={room === "Projects"} beforeOpen={beforeDialog} afterClose={stop} />}
       {ready && active && wake === room && <svg key={`monitor-wake-${room}`} className={styles.monitorWake} viewBox="0 0 240 140" aria-hidden="true"><path fill="#fff7e9" d={room === "Research" ? "M30 26.8h11v4.8H30z" : "M150 27.6h11v4.8h-11zM186 27.6h11v4.8h-11z"} /></svg>}
       {room !== "Central corridor" && <svg key={`room-outline-${room}`} className={styles.roomOutline} data-animate={active} viewBox="0 0 240 140" aria-hidden="true"><rect x={room === "Research" || room === "People" ? 13 : 137} y={room === "Research" || room === "Projects" ? 10 : 82} width="90" height={room === "Research" || room === "Projects" ? 47 : 42} /></svg>}
       {guides.map(g => <span key={g.href} className={`${styles.roomSign} ${styles[g.label.toLowerCase()]}`} data-room={g.label}

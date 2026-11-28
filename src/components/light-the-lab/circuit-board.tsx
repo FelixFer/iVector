@@ -38,9 +38,10 @@ function Terminal({ source, bit, connected }: { source: boolean; bit: number; co
   );
 }
 
-export default function CircuitBoard({ board, tiles, locked, won, onTurn }: {
+export default function CircuitBoard({ board, tiles, powerPulse, locked, won, onTurn }: {
   board: Board;
   tiles: number[];
+  powerPulse: readonly number[];
   locked: boolean;
   won: boolean;
   onTurn: (index: number, timestamp: number) => void;
@@ -79,7 +80,7 @@ export default function CircuitBoard({ board, tiles, locked, won, onTurn }: {
                 <svg viewBox="0 0 32 32" aria-hidden="true" shapeRendering="crispEdges">
                   <path className={styles.sheath} d={cable} />
                   <path className={styles.wire} d={cable} />
-                  {connected && <path className={styles.stripe} d={cable} />}
+                  {connected && <path className={styles.stripe} data-power-pulse={powerPulse.includes(index) || undefined} d={cable} />}
                   <path fill="var(--cable-edge)" d="M14 13h4v1h1v4h-1v1h-4v-1h-1v-4h1z" />
                   <path fill="var(--cable-core)" d="M15 15h2v2h-2z" />
                 </svg>

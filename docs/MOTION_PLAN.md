@@ -112,4 +112,16 @@ The desk halo is steady. Lamp completion uses one 180 ms two-step decorative sha
 
 In The Signal Box, a correct prediction opens two decorative casing shutters over 240 ms using four CSS transform steps (P2). The rule and result are available immediately, and the shutters are absent with reduced motion. The monitor display is steady and the reveal adds no animation loop or timer.
 
+### Pixel-art ambience
+
+| Surface | Trigger and effect | Timing |
+|---|---|---|
+| Home Day | The window light is clipped to the desk and follows the cloud's four artwork units. | 4 s, four steps |
+| Home Night | A flat amber patch expands by two artwork units beneath the lamp on first visible Night. | 1.2 s, three poses |
+| Virtual Lab People | The leaves lean once on first visible entry. The pot stays fixed. | 800 ms, three poses |
+| Virtual Lab Publications | One corner of the open book lifts, folds, and settles. The spine stays fixed. | 900 ms, four poses |
+| Light the Lab | A rotation advances the stripe one dash interval along newly powered tiles. | 240 ms, three steps |
+
+All five effects are decorative and keep the artwork crisp. Home light effects settle when interrupted by theme, visibility, or reduced-motion changes. Room props settle on departure, opening a dialogue or game, or losing motion eligibility. Restored positions can trigger a room effect on first visible arrival. Settled ambient effects do not replay during the visit. Cable feedback clears on close, changing game panels, or losing motion eligibility. Power, the winning lock, focus and scores update immediately.
+
 Book access refinement replaces the scene lamp and separate launcher with one titled, glowing pixel book. Its button remains keyboard-focusable while out of reach and uses aria-disabled. The character must be within 12 units with line of sight before click, tap, Enter/Space or scene-focused E opens the modal. A two-cycle, 4-second, 2px float runs on first Projects entry, with static reduced-motion rendering. The permanent Light the Lab plate uses Pixelify Sans at 12px. Room effects use distinct role/room keys to avoid sibling identity collisions. Narrow screens shift the Projects sign slightly left to keep the book title clear.

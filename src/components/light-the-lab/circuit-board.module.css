@@ -104,6 +104,15 @@
 .sheath { stroke: var(--cable-edge); stroke-width: 5; }
 .wire { stroke: var(--cable-core); stroke-width: 2; }
 .stripe { stroke: var(--live-stripe); stroke-width: 1.25; stroke-dasharray: 2 2; }
+@media (prefers-reduced-motion: no-preference) {
+  .stripe[data-power-pulse] { animation: power-stripe 240ms steps(1, end); }
+}
+@keyframes power-stripe {
+  0% { stroke-dashoffset: 0; }
+  33.333% { stroke-dashoffset: -1; }
+  66.667% { stroke-dashoffset: -3; }
+  100% { stroke-dashoffset: -4; }
+}
 
 .terminal {
   --lead: var(--cable-edge);

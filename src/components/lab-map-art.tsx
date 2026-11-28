@@ -1,7 +1,9 @@
 import styles from "./artwork.module.css";
 
-export function LabMapArt() {
-  return <svg width="960" height="560" viewBox="0 0 240 140" shapeRendering="crispEdges" aria-hidden="true" className={styles.labMap} data-artwork="lab-map">
+export type AmbientRoom = "People" | "Publications";
+
+export function LabMapArt({ ambience }: { ambience: AmbientRoom | null }) {
+  return <svg width="960" height="560" viewBox="0 0 240 140" shapeRendering="crispEdges" aria-hidden="true" className={styles.labMap} data-artwork="lab-map" data-room-ambience={ambience ?? undefined}>
   <defs>
     <pattern id="lab-tiles" width="12" height="12" patternUnits="userSpaceOnUse">
       <path fill="var(--lab-floor, #f3ead9)" d="M0 0h12v12H0z"/>
@@ -94,16 +96,28 @@ export function LabMapArt() {
   <use href="#lab-chair" x="68" y="102"/>
   <path fill="#f8eee1" d="M53 91h7v5h-7zm11 0h8v5h-8z"/>
   <path fill="#a57f7b" d="M75 91h3v3h-3zM56 93h3v1h-3z"/>
-  <use href="#lab-plant" x="17" y="106"/>
 
   
   <use href="#lab-shelf" x="143" y="84"/>
   <use href="#lab-shelf" x="184" y="84"/>
   <path fill="#bea9c4" d="M153 105h21v9h-21zm38 0h18v9h-18z"/>
   <path fill="#d2bfd3" d="M155 106h17v5h-17zm38 0h14v5h-14z"/>
-  <path fill="#f8f0e3" d="M159 106h9v4h-9zm37 0h7v4h-7z"/>
-  <path fill="#b1a7b1" d="M163 106h1v4h-1zm36 0h1v4h-1z"/>
+  <path fill="#f8f0e3" d="M196 106h7v4h-7z"/>
+  <path fill="#b1a7b1" d="M199 106h1v4h-1z"/>
   <use href="#lab-plant" x="213" y="107"/>
+  </g>
+  <g>
+    <path fill="#799880" d="M20 115h6v3h-6z" />
+    <path className={styles.plantUpright} fill="#799880" d="M17 114h4v3h-4zM21 112h4v5h-4zM25 113h3v3h-3z" />
+    <path className={styles.plantLean} fill="#799880" d="M18 113h4v3h-4zM23 111h4v3h-1v2h-4v-3h1zM27 113h3v3h-3z" />
+    <path fill="#9e7461" d="M18 117h9v3h-9z" />
+  </g>
+  <g>
+    <path fill="#f8f0e3" d="M159 112h4v3h-4z" />
+    <path fill="#b1a7b1" d="M163 112h1v3h-1z" />
+    <path className={styles.pageFlat} fill="#f8f0e3" d="M164 112h5v3h-5z" />
+    <path className={styles.pageLift} fill="#f8f0e3" d="M164 112h2v-1h2v-1h1v2h-1v2h-2v1h-2z" />
+    <path className={styles.pageFold} fill="#d8c2a8" d="M164 111h1v-2h2v2h-1v3h-1v1h-1z" />
   </g>
 </svg>;
 }

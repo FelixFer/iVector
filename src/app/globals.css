@@ -126,13 +126,12 @@ a:focus-visible, a:active { color: var(--color-link-hover); }
 .button:active, a:active, summary:active, [aria-current="page"] { transition-duration: 0s; }
 html[data-theme-changing="true"], html:not([data-motion-paused="false"]) { --motion-color-duration: 0ms; }
 @media (prefers-reduced-motion: reduce) { :root { --motion-color-duration: 0ms; } }
-.workspace-ambience { position: absolute; inset: clamp(0.5rem, 1.25vw, 1rem); pointer-events: none; }
-.workspace-ambience svg { display: block; width: 100%; height: 100%; }
-.pixel-cloud { transform: translateX(0); }
-.workspace-ambience[data-cloud-state="running"] .pixel-cloud { animation: cloud-drift 4s steps(4, end) 1 both; }
-.workspace-ambience[data-cloud-state="settled"] .pixel-cloud { transform: translateX(4px); }
+.workspace-ambience { pointer-events: none; }
+.pixel-drift { transform: translateX(0); }
+.workspace-ambience[data-cloud-state="running"] .pixel-drift { animation: cloud-drift 4s steps(4, end) 1 both; }
+.workspace-ambience[data-cloud-state="settled"] .pixel-drift { transform: translateX(4px); }
 @keyframes cloud-drift { to { transform: translateX(4px); } }
 html:not([data-motion-paused="false"]) .button, html:not([data-motion-paused="false"]) nav a { transition-duration: 0s; }
-@media (prefers-reduced-motion: reduce) { .pixel-cloud { animation: none !important; transform: translateX(4px) !important; } .button, nav a, summary { transition-duration: 0s; } }
+@media (prefers-reduced-motion: reduce) { .pixel-drift { animation: none !important; transform: translateX(4px) !important; } .button, nav a, summary { transition-duration: 0s; } }
 
 html[data-atmosphere="night"] { color-scheme: dark; --color-bg: #252724; --color-paper: #30332e; --color-surface: #2b2e29; --color-text: #eee9dc; --color-muted: #b8bcb1; --color-link: #a9c9dd; --color-link-hover: #c3dbea; --color-on-accent: #202a30; --color-blue: #33434e; --color-green: #354637; --color-lavender: #443b4b; --color-peach: #4c3e32; --color-control-border: #87917f; --color-border: #61675d; }

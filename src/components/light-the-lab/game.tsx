@@ -48,6 +48,7 @@ export default function LightTheLab({
   }, [inProjects]);
   const [board, setBoard] = useState<Board>(() => dailyBoard());
   const [tiles, setTiles] = useState(board.tiles);
+  const [powerPulse, setPowerPulse] = useState<number[]>([]);
   const [moves, setMoves] = useState<number[]>([]);
   const [started, setStarted] = useState(false);
   const [won, setWon] = useState(false);
@@ -70,6 +71,24 @@ export default function LightTheLab({
   const resultHeading = useRef<HTMLHeadingElement>(null);
   const finished = useRef(false);
   const startTime = useRef(0);
+  useEffect(() => {
+    if (!powerPulse.length) return;
+    const preference = matchMedia("(prefers-reduced-motion: reduce)");
+    const settle = () => setPowerPulse([]);
+    const timer = setTimeout(settle, 260);
+    document.addEventListener("visibilitychange", settle);
+    preference.addEventListener("change", settle);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", settle);
+      preference.removeEventListener("change", settle);
+    };
+  }, [powerPulse]);
+
+  function changePanel(panel: string) {
+    setPowerPulse([]);
+    setTab(panel);
+  }
   async function verify(history: number[]) {
     setPending("verify");
     setMessage("");
@@ -112,6 +131,7 @@ export default function LightTheLab({
   }
   function close() {
     dialog.current?.close();
+    setPowerPulse([]);
     afterClose();
     const target = opener.current;
     (target?.getClientRects().length ? target : book.current)?.focus({
@@ -145,6 +165,7 @@ export default function LightTheLab({
   }
   useImperativeHandle(ref, () => ({ open }));
   async function start(timestamp: number) {
+    setPowerPulse([]);
     setPending("start");
     setMessage("");
     setRun("");
@@ -165,7 +186,7 @@ export default function LightTheLab({
     finished.current = false;
     setEligibility(null);
     setVerificationFailed(false);
-    setTab("game");
+    changePanel("game");
     setStarted(true);
     setSeconds(0);
     startTime.current = timestamp;
@@ -180,9 +201,14 @@ export default function LightTheLab({
     const next = [...tiles];
     next[index] = rotate(next[index]);
     const history = [...moves, index];
+    const result = power(board, next);
+    if (!document.hidden && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const previouslyPowered = power(board, tiles).powered;
+      setPowerPulse([...result.powered].filter(tile => !previouslyPowered.has(tile)));
+    }
     setTiles(next);
     setMoves(history);
-    if (power(board, next).won) {
+    if (result.won) {
       finished.current = true;
       setWon(true);
       setSeconds(Math.floor((timestamp - startTime.current) / 1000));
@@ -202,7 +228,7 @@ export default function LightTheLab({
       setEligibility({ eligible: false, rank: result.rank });
       if (result.accepted) {
         setPostedId(run);
-        setTab("scores");
+        changePanel("scores");
         if (dialog.current?.open) {
           const scoresTab = document.getElementById("tab-scores");
           const target = scoresTab?.getClientRects().length
@@ -333,13 +359,13 @@ export default function LightTheLab({
                       : panel === "game"
                         ? "scores"
                         : "game";
-                setTab(next);
+                changePanel(next);
                 document.getElementById(`tab-${next}`)?.focus();
               }}
               id={`tab-${panel}`}
               aria-selected={tab === panel}
               aria-controls={`panel-${panel}`}
-              onClick={() => setTab(panel)}
+              onClick={() => changePanel(panel)}
             >
               {panel === "game" ? "Game" : "Top 5"}
             </button>
@@ -355,6 +381,7 @@ export default function LightTheLab({
               <CircuitBoard
                 board={board}
                 tiles={tiles}
+                powerPulse={powerPulse}
                 locked={!started || won || busy}
                 won={won}
                 onTurn={turn}

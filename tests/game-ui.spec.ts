@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
-import { dailyBoard, rotate, type Board } from "../game/model";
+import { dailyBoard, power, rotate, type Board } from "../game/model";
 
 async function mockDailyPuzzle(page: Page) {
   const board = dailyBoard();
@@ -232,7 +232,18 @@ for (const eligible of [true, false])
     await game.getByRole("button", { name: "Start puzzle" }).click();
     const tiles = game.locator("button[data-powered]");
     const solution = solutionFor(board);
-    for (const index of solution) await tiles.nth(index).click();
+    const masks = [...board.tiles];
+    let powered = power(board, masks).powered;
+    for (const index of solution) {
+      masks[index] = rotate(masks[index]);
+      const nextPower = power(board, masks).powered;
+      const expectedPulse = [...nextPower].filter(tile => !powered.has(tile)).sort((a, b) => a - b);
+      await tiles.nth(index).click();
+      expect(await tiles.evaluateAll(nodes => nodes.flatMap((tile, index) =>
+        tile.querySelector("[data-power-pulse]") ? [index] : [],
+      ))).toEqual(expectedPulse);
+      powered = nextPower;
+    }
     await expect(
       game.getByRole("heading", { name: "Lamp lit!", exact: true }),
     ).toBeFocused();
@@ -267,6 +278,7 @@ for (const eligible of [true, false])
       .getByRole("button", { name: "Open Light the Lab", exact: true })
       .click();
     await expect(tiles.first()).toBeDisabled();
+    await expect(game.locator("[data-power-pulse]")).toHaveCount(0);
     await page.setViewportSize({ width: 320, height: 740 });
     await game.getByRole("tab", { name: "Top 5", exact: true }).click();
     await expect(

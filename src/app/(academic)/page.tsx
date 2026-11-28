@@ -3,7 +3,6 @@ import { PixelArrow } from "@/components/pixel-link";
 import pixel from "@/components/pixel-link.module.css";
 import { SupportingEntrance } from "@/components/supporting-entrance";
 import { WorkspaceAmbience } from "@/components/motion";
-import { WorkspaceArt } from "@/components/workspace-art";
 import Link from "next/link";
 import { loadContent } from "@/data/load-content";
 import { navigation, site } from "@/data/site";
@@ -53,7 +52,6 @@ export default async function HomePage() {
         </div>
         <div>
         <figure className={styles.illustration}>
-          <WorkspaceArt />
         <WorkspaceAmbience />
         </figure>
         </div>
