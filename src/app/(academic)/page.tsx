@@ -3,7 +3,7 @@ import { PixelArrow } from "@/components/pixel-link";
 import pixel from "@/components/pixel-link.module.css";
 import { SupportingEntrance } from "@/components/supporting-entrance";
 import { WorkspaceAmbience } from "@/components/motion";
-import { AccentArt } from "@/components/accent-art";
+import { AccentArt, AccentIcon } from "@/components/accent-art";
 import Link from "next/link";
 import { loadContent } from "@/data/load-content";
 import { navigation, site } from "@/data/site";
@@ -31,7 +31,15 @@ function Previews({ kind, records }: {
 }
 
 export default async function HomePage() {
-  const { homeIntroduction, projects, researchAreas, people } = await loadContent();
+  const { homeIntroduction, projects, researchAreas, people, publications } = await loadContent();
+  const academicAction = researchAreas.length
+    ? { href: "/research/", label: "Explore Research" }
+    : people.length ? { href: "/people/", label: "Meet the lab" } : null;
+  const counts: Record<string, string> = {};
+  if (researchAreas.length) counts.Research = `${researchAreas.length} research ${researchAreas.length === 1 ? "area" : "areas"}`;
+  if (projects.length) counts.Projects = `${projects.length} ${projects.length === 1 ? "project" : "projects"}`;
+  if (people.length) counts.People = `${people.length} ${people.length === 1 ? "member" : "members"}`;
+  if (publications.length) counts.Publications = `${publications.length} ${publications.length === 1 ? "publication" : "publications"}`;
   return (
     <>
       <section className={`container ${styles.hero}`} aria-labelledby="welcome">
@@ -42,17 +50,13 @@ export default async function HomePage() {
           </p>
           <p className={styles.location}>{site.location}</p>
           <div className={styles.actions}>
-            <Link className={`button ${styles.enterLab}`} href="/virtual-lab/">
+            {academicAction && <Link className="button" href={academicAction.href}>{academicAction.label}</Link>}
+            <Link className={`button ${academicAction ? "button-secondary" : ""} ${styles.enterLab}`} href="/virtual-lab/">
               <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" shapeRendering="crispEdges">
                 <path fill="currentColor" d="M2 1h2v2h2v2h2v2H6v2H4v2H2z" />
               </svg>
               Enter Virtual Lab
             </Link>
-            {researchAreas.length > 0 ? (
-              <Link className="button button-secondary" href="/research/">Explore Research</Link>
-            ) : people.length > 0 && (
-              <Link className="button button-secondary" href="/people/">Meet the lab</Link>
-            )}
           </div>
         </div>
         <figure className={styles.illustration}>
@@ -66,9 +70,11 @@ export default async function HomePage() {
           <ul className={styles.directory} role="list">
             {navigation.filter(item => item.label !== "Home").map(({ href, label }) => (
               <li key={href}>
-                <Link href={href} className={styles.destination}>
+                <Link href={href} className={styles.destination} data-destination={label}
+                  data-featured={href === (academicAction?.href ?? "/about/") || undefined}>
+                  <span className={styles.indexIcon}><AccentIcon kind={label} /></span>
                   <span className={styles.indexArt} data-illustration={label}><AccentArt kind={label} /></span>
-                  {label}
+                  <span className={styles.destinationLabel}>{label}{counts[label] && <small>{counts[label]}</small>}</span>
                   <PixelArrow />
                 </Link>
               </li>

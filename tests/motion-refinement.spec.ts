@@ -10,14 +10,14 @@ for (const interruption of ["offscreen", "hidden tab", "Night", "reduced motion"
     if (interruption === "hidden tab") await page.evaluate(() => {
       Object.defineProperty(document, "hidden", { configurable: true, value: true }); document.dispatchEvent(new Event("visibilitychange"));
     });
-    if (interruption === "Night") await page.getByRole("switch", { name: "Night atmosphere" }).click();
+    if (interruption === "Night") await page.getByRole("switch", { name: "Dark mode" }).click();
     if (interruption === "reduced motion") await page.emulateMedia({ reducedMotion: "reduce" });
     await expect(cloud).toHaveAttribute("data-cloud-state", "settled");
     if (interruption === "offscreen") await cloud.scrollIntoViewIfNeeded();
     if (interruption === "hidden tab") await page.evaluate(() => {
       Object.defineProperty(document, "hidden", { configurable: true, value: false }); document.dispatchEvent(new Event("visibilitychange"));
     });
-    if (interruption === "Night") await page.getByRole("switch", { name: "Night atmosphere" }).click();
+    if (interruption === "Night") await page.getByRole("switch", { name: "Dark mode" }).click();
     if (interruption === "reduced motion") await page.emulateMedia({ reducedMotion: "no-preference" });
     await expect(cloud).toHaveAttribute("data-cloud-state", "settled");
     await expect(cloud.locator(".pixel-cloud")).toHaveCSS("transform", "matrix(1, 0, 0, 1, 4, 0)");
@@ -66,7 +66,7 @@ test("theme commits suppress palette transitions and restore hover timing", asyn
     }).observe(document, { attributes: true, subtree: true, attributeFilter: ["data-theme-changing", "data-atmosphere"] });
   });
   await page.goto("/");
-  const toggle = page.getByRole("switch", { name: "Night atmosphere" });
+  const toggle = page.getByRole("switch", { name: "Dark mode" });
   await toggle.click();
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(37, 39, 36)");
   await expect.poll(() => page.evaluate(() => (window as unknown as { commitDurations: string[] }).commitDurations.length)).toBeGreaterThan(0);
@@ -77,7 +77,7 @@ test("theme commits suppress palette transitions and restore hover timing", asyn
   await toggle.click(); await toggle.click();
   await expect(page.locator("html")).not.toHaveAttribute("data-theme-changing", "true");
   const other = await context.newPage(); await other.goto("/");
-  await other.getByRole("switch", { name: "Night atmosphere" }).click();
+  await other.getByRole("switch", { name: "Dark mode" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-atmosphere", "day");
   await expect(page.locator("html")).not.toHaveAttribute("data-theme-changing", "true");
   await other.close();

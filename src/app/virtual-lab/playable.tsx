@@ -230,7 +230,7 @@ export default function Playable() {
     {ready && <div className={styles.controls}>
       <div className={styles.location}>
         <p role="status">{room}</p>
-        <p className={styles.hint}>You are the blue character.</p>
+        <p className={`${styles.hint} ${styles.playerLegend}`}>You are the blue character.</p>
         <p aria-live="polite" className={styles.hint}>{blocked ? `Use the doorway to reach ${blocked.label} Guide.` : ""}</p>
         {nearby && <button type="button" className="button" aria-haspopup="dialog" onKeyDown={moveWithKey} onClick={event => talk(nearby, event.currentTarget)}>Talk to {nearby.label} Guide</button>}
       </div>

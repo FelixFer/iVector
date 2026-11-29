@@ -19,12 +19,19 @@
 .rows p { max-width: 70ch; margin-top: 0.25rem; color: var(--color-muted); }
 .meta { color: var(--color-muted); font: 0.75rem / 1.6 var(--font-sans); }
 
-.rowHeading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.15rem 1rem;
+.recordRow {
+  display: grid;
+  align-items: start;
+  gap: 0.25rem 1rem;
+  overflow-wrap: anywhere;
+}
+.recordRow > .meta { margin-top: 0; }
+.recordRow > .meta > * { display: block; }
+.recordBody { min-width: 0; }
+@media (min-width: 48rem) {
+  .recordRow:has(> .meta) { grid-template-columns: minmax(0, 8rem) minmax(0, 1fr); }
+  .citations .recordRow { grid-template-columns: 4.25rem minmax(0, 1fr); }
+  .recordRow > .meta { padding-top: 0.25rem; }
 }
 
 .resources {
@@ -41,7 +48,6 @@
 .actions { display: flex; flex-wrap: wrap; gap: 0.65rem; margin-top: 1.4rem; }
 
 .publicationTitle { font-family: var(--font-sans); }
-.citations > li { display: grid; grid-template-columns: 4.25rem minmax(0, 1fr); gap: 0.15rem 1rem; }
 .citations .meta { font-size: 0.95rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .citation { min-width: 0; }
 .citation p + p { margin-top: 0.15rem; }
@@ -59,9 +65,9 @@
   background: var(--heading-surface, var(--color-surface));
 }
 .heading h1 { min-width: 0; }
-.heading[data-accent="About"] { --heading-surface: var(--color-peach); }
+.heading[data-accent="About"], .heading[data-accent="People"] { --heading-surface: var(--color-peach); }
 .heading[data-accent="Research"] { --heading-surface: var(--color-blue); }
-.heading[data-accent="Projects"], .heading[data-accent="People"] { --heading-surface: var(--color-green); }
+.heading[data-accent="Projects"] { --heading-surface: var(--color-green); }
 .heading[data-accent="Publications"] { --heading-surface: var(--color-lavender); }
 .heading > div { width: clamp(48px, 13vw, 144px); height: auto; }
 .identity { display: grid; gap: 0.85rem; }
@@ -69,6 +75,7 @@
 .affiliation { margin: 0; color: var(--color-muted); font-size: 0.875rem; }
 .affiliation dd { margin: 0; }
 .empty { color: var(--color-muted); }
+.emptyLink { display: inline-flex; align-items: center; min-height: 44px; margin-top: 0.25rem; }
 .resources a:focus-visible, .email:focus-visible { color: var(--color-link-hover); text-decoration-thickness: 2px; text-underline-offset: 4px; }
 @media (hover: hover) and (pointer: fine) {
   .resources a:hover, .email:hover { color: var(--color-link-hover); text-decoration-thickness: 2px; text-underline-offset: 4px; }
@@ -80,7 +87,6 @@ html[data-motion-paused="false"] .actions a:focus-visible .arrow { transform: tr
 @media (prefers-reduced-motion: reduce) { .arrow { transition: none; transform: none !important; } }
 @media (max-width: 479px) {
   .heading h1 { font-size: clamp(1.95rem, 8.5vw, 2.35rem); }
-  .citations > li { grid-template-columns: minmax(0, 1fr); }
 }
 
 .rows > li:has(a, button) { transition: background-color var(--motion-color-duration) ease-out, border-color var(--motion-color-duration) ease-out; }

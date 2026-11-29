@@ -4,7 +4,7 @@ import { recordAnchor } from "@/data/records";
 import { CopyEmail } from "@/components/page-accent";
 import type { Metadata } from "next";
 import { MemberPortrait } from "@/components/member-portrait";
-import { AcademicPage, ResourceLinks } from "@/components/academic-page";
+import { AcademicPage, EmptyDirectory, ResourceLinks } from "@/components/academic-page";
 import styles from "@/components/academic-page.module.css";
 import { loadContent } from "@/data/load-content";
 import { memberAlternateName, type Person } from "@/data/content";
@@ -27,7 +27,7 @@ export default async function PeoplePage() {
 
   return (
     <AcademicPage accent="People" title="People">
-      <DirectoryFilters records={people.map(record => ({ id: record.id, role: record.role }))} facets={["role"]}>
+      <DirectoryFilters records={people.map(record => ({ id: record.id, role: record.role }))} facets={["role"]} memberCount>
       {people.length ? Array.from(groups, ([role, members]) => (
         <section key={role} data-record-group>
           <h2>{role}</h2>
@@ -87,7 +87,7 @@ export default async function PeoplePage() {
             })}
           </ul>
         </section>
-      )) : <p className={styles.empty}>No member profiles listed.</p>}
+      )) : <EmptyDirectory message="No member profiles listed." hasMembers={false} />}
       </DirectoryFilters>
     </AcademicPage>
   );

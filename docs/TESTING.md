@@ -180,3 +180,7 @@ For live acceptance, use an isolated branch: create/edit/reorder records, exerci
 `tests/game-model.spec.ts` checks a month of daily puzzles, unlit starts, minimum solution range and server replay. `tests/game-ui.spec.ts` checks keyboard activation, close/reopen state, focus restoration, responsive modal and automated accessibility. Live service verification exercised a temporary finish/score/idempotent retry, unauthorized staff rejection and denied CMS draft reads from the game login; temporary records were removed. Human staff moderation and real mobile software-keyboard behavior still need live review.
 
 The result refinement was checked with completed-game browser tests for both qualifying and nonqualifying scores, immediate lock/focus, reopen preservation and mobile tabs. Live future-day fixtures verified sixth-place rejection, promotion after a hidden record, duplicate submissions and slower-replay rejection, then removed their own rows. All four terminal orientations also reject power entering the destination without its outward contact.
+
+### Manual Light/Dark switch and directory review
+
+Check one switch per header, keyboard and touch, reduced motion, saved preferences before first paint, cross-tab theme changes during play, blocked storage, and an unchanged selection when the clock or system color changes. Inspect both themes at 320 and 1280 px and across the menu and directory breakpoints. Review published and fixture directories, switch focus, menu alignment, and the narrow Signal Box answer layout.

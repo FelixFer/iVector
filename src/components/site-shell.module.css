@@ -91,11 +91,12 @@
 }
 
 @media (scripting: enabled) {
+  .mobileNav { position: relative; }
   .mobileNav nav {
     position: absolute;
     z-index: 5;
     top: calc(100% + 0.4rem);
-    right: var(--gutter);
+    inset-inline-start: 0;
   }
 }
 

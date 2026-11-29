@@ -29,7 +29,7 @@ test("daylight at phone size follows the cloud on the artwork grid", async ({ pa
 
 test("the Night lamp settles on interruption and does not replay", async ({ page }) => {
   await page.goto("/");
-  const toggle = page.getByRole("switch", { name: "Night atmosphere" });
+  const toggle = page.getByRole("switch", { name: "Dark mode" });
   const workspace = page.locator("[data-lamp-state]");
   await toggle.click();
   await expect(workspace).toHaveAttribute("data-lamp-state", "running");
@@ -109,7 +109,7 @@ for (const width of [320, 768, 1280]) {
     try {
       for (const lighting of ["day", "night"]) {
         await page.goto("/");
-        if (lighting === "night") await page.getByRole("switch", { name: "Night atmosphere" }).click();
+        if (lighting === "night") await page.getByRole("switch", { name: "Dark mode" }).click();
         await expect(page.locator("html")).toHaveAttribute("data-atmosphere", lighting);
         const artwork = page.locator("[data-artwork='workspace']");
         await artwork.scrollIntoViewIfNeeded();

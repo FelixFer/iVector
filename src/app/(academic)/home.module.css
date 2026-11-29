@@ -18,6 +18,9 @@
 .location { margin-top: 0.75rem; color: var(--color-muted); font: 600 0.875rem / 1.6 var(--font-sans); }
 .actions { display: flex; flex-wrap: wrap; gap: 0.65rem; margin-top: 1.5rem; }
 .enterLab { gap: 0.45rem; }
+@media (max-width: 30rem) {
+  .actions > a { padding-inline: 0.8rem; }
+}
 
 .illustration {
   min-width: 0;
@@ -62,8 +65,8 @@
 .destination:is(:focus-visible, :active) { background: var(--color-blue); color: var(--color-link); }
 .destination:active { box-shadow: inset 0 2px var(--color-control-border); transition-duration: 0s; }
 
-.indexArt { flex: none; width: 44px; pointer-events: none; }
-.indexArt svg { width: 100%; height: auto; }
+.indexArt { display: none; pointer-events: none; }
+.indexIcon { flex: none; display: grid; place-items: center; width: 38px; height: 38px; background: var(--destination-color, var(--color-surface)); color: var(--color-link); }
 
 @media (hover: hover) and (pointer: fine) {
   .destination:hover { background: var(--color-blue); color: var(--color-link); }
@@ -71,6 +74,10 @@
 
 @media (min-width: 48rem) {
   .hero { grid-template-columns: 1fr 1.06fr; }
+}
+
+@media (min-width: 48rem) and (hover: hover) and (pointer: fine) {
+  .indexIcon { display: none; }
   .directory { grid-template-columns: minmax(0, 1fr) minmax(0, .8fr); column-gap: 1.5rem; }
   .directory > li { grid-column: 1; }
   .destination {
@@ -86,12 +93,12 @@
     display: grid;
     place-items: center;
     width: auto;
-    background: var(--color-surface);
+    background: var(--destination-color, var(--color-surface));
     border-block-end: 1px solid var(--color-border);
     visibility: var(--preview-visibility);
   }
   .indexArt svg { width: min(74%, 15.75rem); }
-  .directory:not(:has(a:focus-visible)) > li:first-child .destination,
+  .directory:not(:has(a:focus-visible)) .destination[data-featured],
   .destination:focus-visible {
     --preview-visibility: visible;
     --preview-marker: var(--color-link);
@@ -100,7 +107,7 @@
 }
 
 @media (min-width: 48rem) and (hover: hover) and (pointer: fine) {
-  .directory:not(:has(a:focus-visible)):has(a:hover) > li:first-child .destination:not(:hover) {
+  .directory:not(:has(a:focus-visible)):has(a:hover) .destination[data-featured]:not(:hover) {
     --preview-visibility: hidden;
     --preview-marker: transparent;
   }
@@ -122,3 +129,10 @@
 html[data-motion-paused="false"] .enterLab:focus-visible svg { animation: door-open 300ms steps(3, end) both; transform-origin: left; }
 @keyframes door-open { 0% { transform: scaleX(1); } 50% { transform: scaleX(.4); } 100% { transform: scaleX(1) translateX(1px); } }
 @media (prefers-reduced-motion: reduce) { .enterLab svg, .indexArt svg { animation: none !important; } }
+
+.destination[data-destination="Research"] { --destination-color: var(--color-blue); }
+.destination[data-destination="Projects"] { --destination-color: var(--color-green); }
+.destination[data-destination="People"] { --destination-color: var(--color-peach); }
+.destination[data-destination="Publications"] { --destination-color: var(--color-lavender); }
+.destinationLabel { min-width: 0; }
+.destinationLabel small { display: block; color: var(--color-muted); font-size: .75rem; font-weight: 600; }

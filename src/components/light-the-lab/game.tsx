@@ -298,7 +298,7 @@ export default function LightTheLab({
       )}
       <dialog
         ref={dialog}
-        className={styles.dialog}
+        className={`pixel-dialog ${styles.dialog}`}
         aria-labelledby="game-title"
         onCancel={(event) => {
           event.preventDefault();

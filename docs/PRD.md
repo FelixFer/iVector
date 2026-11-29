@@ -99,7 +99,7 @@ News & Events must not appear in navigation, footer, homepage, or sitemap.
 
 ### FR-03 — Home
 - Present the laboratory name and concise introduction.
-- Provide Enter Virtual Lab. Feature Explore Research when the published directory has entries, or Meet the lab when People has entries and Research is empty.
+- Feature Explore Research when published research exists, or Meet the lab when People has entries and Research is empty. Place Enter Virtual Lab alongside the featured action and give it primary styling when it is the only action.
 - Preview research areas and selected projects when verified records are available.
 - Include About in the illustrated destination index.
 - Avoid unsupported metrics and repetitive content.
@@ -232,9 +232,7 @@ Directory filters: Research category, Projects category/year, People role, Publi
 
 Records can carry optional relatedIds pointing to explicitly approved academic relationships. Derive reverse links, validate targets and expose stable anchors; reveal filtered anchor destinations. No inferred authorship or invented content.
 
-Atmosphere defaults to Manual Day. Visitors can choose Day/Night or opt into Automatic (Asia/Taipei, Day 06:00–17:59). Persist explicit preferences; fallback to Manual Day for invalid/unavailable storage. Change decorative Home/Virtual Lab art only, instantly, preserving scene geometry and interaction.
-
-Full-site Day/Night mode applies to all seven pages and 404, preserving Manual Day default, saved choices and existing Automatic schedule. Picker must anchor to its trigger rather than the viewport edge; public label is Automatic.
+One header switch sets the theme across the site and its decorative artwork. Light is the default. Save explicit choices and apply valid saved preferences before first paint.
 
 ## Approved academic CMS requirements
 

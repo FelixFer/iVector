@@ -42,12 +42,14 @@ for (const width of [375, 390]) {
     const nav = page.getByRole("navigation", { name: "Primary" });
     await summary.focus();
     await page.keyboard.press("Enter");
+    const trigger = (await summary.boundingBox())!;
+    const panel = (await nav.boundingBox())!;
+    expect(panel.x).toBeCloseTo(trigger.x, 0);
+    expect(panel.y).toBeGreaterThan(trigger.y + trigger.height);
     await nav.getByRole("link", { name: "Virtual Lab" }).focus();
     await page.keyboard.press("Tab");
-    await expect(page.getByRole("switch", { name: "Night atmosphere" })).toBeFocused();
+    await expect(page.getByRole("switch", { name: "Dark mode" })).toBeFocused();
     await expect(nav).toBeHidden();
-    await page.keyboard.press("Tab");
-    await page.keyboard.press("Tab");
     await page.keyboard.press("Tab");
     const directory = page.getByRole("link", { name: researchAreas.length ? "Explore Research" : "Meet the lab", exact: true });
     await expect(directory).toBeFocused();
@@ -71,7 +73,7 @@ test("mobile disclosure flows above the content without JavaScript", async ({ br
     const last = nav.getByRole("link", { name: "Virtual Lab" });
     await last.focus();
     await page.keyboard.press("Tab");
-    const hero = page.getByRole("link", { name: "Enter Virtual Lab" });
+    const hero = page.getByRole("link", { name: researchAreas.length ? "Explore Research" : "Meet the lab", exact: true });
     await expect(hero).toBeFocused();
     expect((await hero.boundingBox())!.y).toBeGreaterThanOrEqual((await nav.boundingBox())!.y + (await nav.boundingBox())!.height);
   } finally {
@@ -190,7 +192,7 @@ test("touch users can open the menu and use all Virtual Lab destinations", async
     const page = await context.newPage();
     await page.goto("/");
     await page.getByText("Menu", { exact: true }).tap();
-    const toggle = page.getByRole("switch", { name: "Night atmosphere" });
+    const toggle = page.getByRole("switch", { name: "Dark mode" });
     await toggle.tap();
     await expect(toggle).toHaveAttribute("aria-checked", "true");
     await expect(page.getByRole("navigation", { name: "Primary" })).toBeHidden();

@@ -62,3 +62,7 @@ Record accepted decisions here. Add new entries with a date, context, decision, 
 ## D-009 — Full-site Night theme
 
 Accepted 2026-11-16: Day/Night now controls the entire UI as well as artwork. Manual Day remains the default; Automatic retains the existing schedule with a shorter visible label. Warm charcoal surfaces preserve the cozy academic identity.
+
+### Manual Light/Dark theme
+
+The theme is a visitor choice. Light is the first-visit default. Former Automatic users inherit the last manual choice stored in their preference. The Light the Lab daily puzzle still uses its Taipei date.

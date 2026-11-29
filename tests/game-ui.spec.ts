@@ -81,7 +81,7 @@ test("touch puzzle works in Night with reduced motion", async ({
       ),
     );
     await page.goto("/virtual-lab/");
-    await page.getByRole("switch", { name: "Night atmosphere" }).tap();
+    await page.getByRole("switch", { name: "Dark mode" }).tap();
     await page
       .getByRole("button", { name: "Open Light the Lab", exact: true })
       .tap();
@@ -354,7 +354,7 @@ test("workbench fits responsive widths with the score panel on the right", async
     for (const width of [320, 767, 768, 1280]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto("/virtual-lab/");
-      const toggle = page.getByRole("switch", { name: "Night atmosphere" });
+      const toggle = page.getByRole("switch", { name: "Dark mode" });
       if ((await toggle.getAttribute("aria-checked")) !== String(night))
         await toggle.click();
       await page

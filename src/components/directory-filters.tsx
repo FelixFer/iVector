@@ -7,13 +7,19 @@ import styles from "./directory-filters.module.css";
 
 const labels: Record<Facet, string> = { category: "Category", year: "Year", role: "Role" };
 
-export function DirectoryFilters({ records, facets, children }: { records: readonly FilterRecord[]; facets: readonly Facet[]; children: ReactNode }) {
+export function DirectoryFilters({ records, facets, children, memberCount = false }: { records: readonly FilterRecord[]; facets: readonly Facet[]; children: ReactNode; memberCount?: boolean }) {
   const root = useRef<HTMLDivElement>(null);
+  const lastSelect = useRef<HTMLSelectElement>(null);
   const id = useId();
   const [ready, setReady] = useState(false);
   const [selection, setSelection] = useState<Selection>({});
   const options = facets.map(facet => ({ facet, values: facetOptions(records, facet) })).filter(({ values }) => values.length >= 2);
   const count = records.filter(record => matchesFilters(record, selection)).length;
+  const filtered = Object.values(selection).some(Boolean);
+  const total = records.length;
+  const countLabel = memberCount
+    ? `${filtered ? `${count} of ` : ""}${total} ${total === 1 ? "member" : "members"}`
+    : `${count} of ${total} records`;
 
   useEffect(() => { const frame = requestAnimationFrame(() => setReady(true)); return () => cancelAnimationFrame(frame); }, []);
   useEffect(() => {
@@ -54,16 +60,23 @@ export function DirectoryFilters({ records, facets, children }: { records: reado
   }, []);
 
   return <div ref={root} className={styles.directory}>
-    {ready && options.length > 0 && <div className={styles.filters} role="group" aria-label="Directory filters">
+    {ready && options.length > 0 && <div className={styles.filters} data-members={memberCount || undefined} role="group" aria-label="Directory filters">
       {options.map(({ facet, values }) => <label key={facet} htmlFor={`${id}-${facet}`}>
         {labels[facet]}
-        <select id={`${id}-${facet}`} value={selection[facet] || ""} onChange={event => setSelection(previous => ({ ...previous, [facet]: event.target.value }))}>
+        <select id={`${id}-${facet}`} value={selection[facet] || ""} onChange={event => {
+          const { value } = event.currentTarget;
+          lastSelect.current = event.currentTarget;
+          setSelection(previous => ({ ...previous, [facet]: value }));
+        }}>
           <option value="">All {facet === "category" ? "categories" : `${facet}s`}</option>
           {values.map(value => <option key={value} value={value}>{value}</option>)}
         </select>
       </label>)}
-      <button type="button" className="button button-secondary" disabled={!Object.values(selection).some(Boolean)} onClick={() => setSelection({})}>Reset filters</button>
-      <p role="status">{count} of {records.length} records</p>
+      <p role="status">{countLabel}</p>
+      {filtered && <button type="button" className="button button-secondary" onClick={() => {
+        setSelection({});
+        lastSelect.current?.focus();
+      }}>Reset filters</button>}
     </div>}
     {ready && options.length > 0 && count === 0 && <p className={styles.empty}>No matching records.</p>}
     {children}

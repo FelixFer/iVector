@@ -125,9 +125,9 @@
   outline: 1px solid currentColor;
   outline-offset: -1px;
 }
-.lamp::after { content: ""; width: 45%; height: 1px; background: currentColor; }
+.lamp::after { content: ""; width: 50%; height: 2px; background: currentColor; }
 .lamp[data-lit="true"] { background: #ffe7a6; color: #76521f; }
-.lamp[data-lit="true"]::after { width: 3px; height: 3px; }
+.lamp[data-lit="true"]::after { width: 5px; height: 5px; }
 
 .answers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.45rem; }
 .answers button {
@@ -167,6 +167,17 @@
 }
 @media (min-width: 540px) {
   .clues { grid-template-columns: 1.15fr 1fr; }
+}
+@media (max-width: 479px) {
+  .body { --lamp-size: 1rem; }
+  .answers { grid-template-columns: 1fr; }
+  .answers button {
+    display: grid;
+    grid-template-columns: 2rem auto;
+    justify-content: start;
+    min-height: 44px;
+    padding-inline: 0.65rem;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   :global(html[data-motion-paused="false"]) .casing::before,

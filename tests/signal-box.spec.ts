@@ -51,7 +51,7 @@ test("the glowing nameplate and monitor share a target apart from the Research G
   const artwork = scene.locator("[data-signal-monitor]");
   const sign = scene.getByText("Research", { exact: true });
   const guide = scene.getByRole("button", { name: "Talk to Research Guide" });
-  const nightSwitch = page.getByRole("switch", { name: "Night atmosphere" });
+  const nightSwitch = page.getByRole("switch", { name: "Dark mode" });
   await expect(monitor).toHaveAttribute("aria-disabled", "true");
   for (const theme of ["day", "night"]) {
     if (theme === "night") await nightSwitch.click();
@@ -99,6 +99,7 @@ test("walk to the monitor and finish all puzzles using only the keyboard", async
   const game = page.getByRole("dialog", { name: "The Signal Box" });
   const prompt = scene.getByText("E to play", { exact: true });
   await expect(scene).toBeFocused();
+  await expect(scene).toHaveAttribute("data-motion-active", "true");
   await expect(monitor).toHaveAttribute("aria-disabled", "true");
   await expect(prompt).toBeHidden();
   await page.keyboard.press("e");
@@ -193,7 +194,7 @@ test.describe("touch", () => {
     const guideBox = (await guide.boundingBox())!;
     expect(monitorBox.width).toBeGreaterThanOrEqual(44);
     expect(monitorBox.x + monitorBox.width).toBeLessThanOrEqual(guideBox.x);
-    await tap(page.getByRole("switch", { name: "Night atmosphere" }));
+    await tap(page.getByRole("switch", { name: "Dark mode" }));
     const scene = page.getByRole("group", { name: "Walk around the lab" });
     const prompt = scene.getByText("Tap monitor to play", { exact: true });
     await expect(prompt).toBeVisible();
@@ -226,7 +227,7 @@ test.describe("touch", () => {
     for (const [width, atmosphere] of [[320, "day"], [1280, "night"]] as const) {
       await tap(game.getByRole("button", { name: "Close" }));
       await page.setViewportSize({ width, height: 780 });
-      await tap(page.getByRole("switch", { name: "Night atmosphere" }));
+      await tap(page.getByRole("switch", { name: "Dark mode" }));
       await expect(page.locator("html")).toHaveAttribute("data-atmosphere", atmosphere);
       await tap(monitor);
       expect(await game.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);

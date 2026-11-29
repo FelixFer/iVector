@@ -165,11 +165,7 @@ DirectoryFilters is a client leaf around server-rendered records. Supplied facet
 
 A shared record helper validates IDs/relationships and resolves explicit one-hop forward/reverse links and encoding-safe anchors. relatedIds is optional across all four directory types; names and publication authors are never matched automatically. The dashboard uses record pickers; SQL migrations preserve existing draft and published data.
 
-A shared atmosphere provider stores Manual/Automatic and the last manual Day/Night choice. Runtime Taiwan time is used only for Automatic mode; hidden tabs suspend polling. Native SVG artwork keeps the original geometry and uses scoped palette variables. No new runtime services or dependencies.
-
-The existing AtmosphereControls component now renders a header switch and native auto popover. SiteHeader covers academic routes/404; Virtual Lab mounts the same component in its separate header. Provider, preference format and Taiwan clock remain unchanged.
-
-Full-site theme uses the existing data-atmosphere attribute and v1 preference format. A guarded head initializer reads validated saved state before body paint; the provider waits until initialized before applying its state. No new storage key or service. Native picker position is calculated only while open.
+The shared theme provider applies a saved Light or Dark choice through data-atmosphere and synchronizes browser tabs. The head initializer validates the stored choice before first paint. It reads the lighting field of older records as the last manual choice. New writes retain the v1 key and store only the version and lighting. The academic header, 404, staff dashboard, and Virtual Lab use one shared switch.
 
 ## Light the Lab
 

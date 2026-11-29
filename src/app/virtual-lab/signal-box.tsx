@@ -102,8 +102,12 @@ export default function SignalBox({ ref, reachable, stop }: { ref: Ref<{ open: (
         <span className={sceneStyles.touchPrompt}>Tap monitor to play</span>
       </>}</span>
     </div>
-    <dialog ref={dialog} className={styles.dialog} aria-labelledby="signal-title" aria-describedby="signal-progress" onClose={() => {
-      stop();
+    <dialog ref={dialog} className={`pixel-dialog ${styles.dialog}`} aria-labelledby="signal-title" aria-describedby="signal-progress" onClose={() => {
+      const modal = dialog.current;
+      if (modal?.open) return;
+      const focused = document.activeElement;
+      // Native dismissal already restores focus in most browsers. Leave subsequent input alone.
+      if (focused !== document.body && !modal?.contains(focused)) return;
       const target = opener.current;
       (target?.isConnected ? target : trigger.current)?.focus({ preventScroll: true });
     }}>

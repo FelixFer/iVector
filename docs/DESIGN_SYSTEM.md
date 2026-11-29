@@ -46,6 +46,9 @@ Use responsive scaling on smaller screens. These are starting values; match the 
 - Home pairs the iVector Lab masthead with the desk illustration. The ruled destination index sits beneath it. One illustrated margin previews the focused or hovered destination on desktop. Phone rows carry their own static icons.
 - Academic pages place their title and small pixel illustration in a pastel band. People cards group contact actions under a rule. Publication rows lead with the year and keep the citation and related links together.
 - The Virtual Lab control panel sits below the original map footprint. Both game dialogs use the same 44 px Close control. Staff editing places the current record and its draft actions before score moderation.
+- Use powder blue for Research, sage for Projects, peach for People, and lavender for Publications across Home, academic headings, and Virtual Lab links. Home destination rows show a small silhouette and a published count on touch screens. The desktop preview starts on the featured academic destination, or About when there is no featured directory.
+- Keep metadata beside academic entries on desktop and above the title on narrow screens. The People role filter pairs with a live member count. When Reset filters disappears, return focus to the last changed select.
+- The Virtual Lab location legend repeats the pixel marker under the visitor. Narrow Signal Box layouts use one answer per row so lamp patterns can be compared vertically.
 
 - Use generous whitespace and consistent page gutters.
 - Keep reading widths comfortable.
@@ -146,15 +149,13 @@ Home directory links use powder-blue hover/focus surfaces and a 2 px inset edge 
 
 ## Global atmosphere control
 
-One compact pixel switch/picker lives in each page header, including Virtual Lab and 404. Inline Home/movement fieldsets are removed. The 64 px switch and 44 px picker have 44 px height; the sun/moon thumb moves in three steps over 140 ms, instantly with reduced motion. Outer hit targets stay stationary. Press feedback uses an inset edge and hover uses existing pastels. Manual Day remains default; clicking the switch while Automatic is active explicitly selects Manual and flips current lighting. The native nonmodal picker offers Day, Night and Automatic, stays open during selection, and dismisses on Escape/outside click without trapping focus.
+Each header has one 72 × 44 px pixel window switch labeled Dark mode. Light shows a sun at left and a cloud. Dark shows a crescent at right and two stars. The thumb moves in three steps over 140 ms, instantly with reduced motion. Focus is immediate and the switch has inset pressed feedback.
 
-Below 480 px, branding takes the first row; navigation/return and atmosphere occupy the second. Hide affiliation below 768 px; full desktop navigation begins at 1152 px. Reserve the 112 × 44 px slot during hydration. No-JavaScript pages retain navigation without functional theme controls.
+Below 480 px, branding takes the first row; navigation/return and atmosphere occupy the second. Hide affiliation below 768 px; full desktop navigation begins at 1152 px. Reserve the 72 × 44 px slot during hydration. No-JavaScript pages retain navigation without functional theme controls.
 
 ## Full-site Night theme
 
 Night now themes every page and 404, superseding artwork-only scope. Background/paper/surface: #252724/#30332E/#2B2E29; text/muted: #EEE9DC/#B8BCB1; links/hover: #A9C9DD/#C3DBEA. Muted blue/sage/lavender/peach containers retain the cozy identity. Filled buttons use separate on-accent ink #202A30; control borders #87917F remain stronger than decorative dividers #61675D. Scene labels/prompts/focus use independent ink/paper tokens over the lit artwork; Home frame remains charcoal. color-scheme follows the selected theme.
-
-Picker uses an original inline pixel palette icon with an Automatic clock indicator. Label is Automatic only. Native popover is positioned from trigger bounds, 8 px below with aligned right edges, viewport clamping and limited height; it follows scrolling/resizing and closes when the trigger leaves view.
 
 ### Revised motion lifecycle and theme commits
 

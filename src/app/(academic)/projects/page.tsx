@@ -2,7 +2,7 @@ import { DirectoryFilters } from "@/components/directory-filters";
 import { RelatedRecords } from "@/components/related-records";
 import { recordAnchor } from "@/data/records";
 import type { Metadata } from "next";
-import { AcademicPage, ResourceLinks } from "@/components/academic-page";
+import { AcademicPage, EmptyDirectory, ResourceLinks } from "@/components/academic-page";
 import styles from "@/components/academic-page.module.css";
 import { loadContent } from "@/data/load-content";
 
@@ -20,20 +20,22 @@ export default async function ProjectsPage() {
       {projects.length ? (
         <ul className={styles.rows}>
           {projects.map(({ id, title, subtitle, description, year, category, links }) => (
-            <li key={id} id={recordAnchor(id)} data-record tabIndex={-1}>
-              <div className={styles.rowHeading}>
+            <li key={id} id={recordAnchor(id)} className={styles.recordRow} data-record tabIndex={-1}>
+              {(year || category) && <div className={styles.meta}>
+                {year && <time dateTime={String(year)}>{year}</time>}
+                {category && <span>{category}</span>}
+              </div>}
+              <div className={styles.recordBody}>
                 <h2>{title}</h2>
-                {year && <span className={styles.meta}>{year}</span>}
+                {subtitle && <p><strong>{subtitle}</strong></p>}
+                <p>{description}</p>
+                <ResourceLinks links={links} />
+                <RelatedRecords content={content} id={id} />
               </div>
-              {subtitle && <p><strong>{subtitle}</strong></p>}
-              <p>{description}</p>
-              {category && <p className={styles.meta}>{category}</p>}
-              <ResourceLinks links={links} />
-              <RelatedRecords content={content} id={id} />
             </li>
           ))}
         </ul>
-      ) : <p className={styles.empty}>No projects listed.</p>}
+      ) : <EmptyDirectory message="No projects listed." hasMembers={content.people.length > 0} />}
       </DirectoryFilters>
     </AcademicPage>
   );

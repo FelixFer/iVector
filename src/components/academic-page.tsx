@@ -2,6 +2,7 @@ import { PageAccent } from "./page-accent";
 import type { Accent } from "./accent-art";
 import type { ReactNode } from "react";
 import type { Resource } from "@/data/content";
+import Link from "next/link";
 import styles from "./academic-page.module.css";
 
 export function AcademicPage({ title, accent, children }: { title: string; accent?: Accent; children: ReactNode }) {
@@ -23,4 +24,13 @@ export function ResourceLinks({ links }: { links?: readonly Resource[] }) {
       ))}
     </ul>
   );
+}
+
+export function EmptyDirectory({ message, hasMembers }: { message: string; hasMembers: boolean }) {
+  return <div className={styles.empty}>
+    <p>{message}</p>
+    <Link className={styles.emptyLink} href={hasMembers ? "/people/" : "/"}>
+      {hasMembers ? "Meet the lab" : "Back to Home"}
+    </Link>
+  </div>;
 }

@@ -7,12 +7,12 @@ test("the Home index swaps a single illustration and gives keyboard focus priori
   await page.goto("/");
   const index = page.locator("#about-the-lab");
   const art = index.locator("[data-illustration]:visible");
-  await expect(art).toHaveAttribute("data-illustration", "About");
+  await expect(art).toHaveAttribute("data-illustration", "People");
   await expect(page.locator("html")).toHaveAttribute("data-motion-paused", "false");
   await index.getByRole("link", { name: "About" }).hover();
   await expect(art).toHaveAttribute("data-illustration", "About");
   const research = index.getByRole("link", { name: "Research" });
-  const people = index.getByRole("link", { name: "People" });
+  const people = index.getByRole("link", { name: "People 5 members", exact: true });
   await research.hover();
   await expect(art).toHaveCount(1);
   await expect(art).toHaveAttribute("data-illustration", "Research");
@@ -31,7 +31,7 @@ test("the phone index keeps static icons and opens with one tap without JavaScri
     const page = await context.newPage();
     await page.goto("/");
     const index = page.locator("#about-the-lab");
-    await expect(index.locator("[data-illustration]:visible")).toHaveCount(6);
+    await expect(index.locator("a > span:first-child svg:visible")).toHaveCount(6);
     await index.getByRole("link", { name: "People" }).tap();
     await expect(page).toHaveURL("/people/");
   } finally { await context.close(); }
@@ -64,7 +64,7 @@ for (const width of [320, 767, 768, 896, 1152, 1280]) {
   test(`Night artwork preserves all routes at ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
-    await page.getByRole("switch", { name: "Night atmosphere" }).click();
+    await page.getByRole("switch", { name: "Dark mode" }).click();
     for (const { href, label } of navigation) {
       await page.goto(href);
       await expect(page.locator("html")).toHaveAttribute("data-atmosphere", "night");

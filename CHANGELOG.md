@@ -4,6 +4,8 @@ Significant project changes are recorded here. Keep entries concise and date the
 
 ## Unreleased
 
+- Replaced the theme picker with a manual pixel-window switch. Improved the Home index, People filters, directory layouts, mobile menu alignment, and Virtual Lab wayfinding.
+
 - Fixed mobile menu dismissal, made Home and About actions reflect published content, improved keyboard return to Virtual Lab movement, and refreshed missing-page responses after local rebuilds.
 
 - 2026-11-28: Reorganized People cards around portrait nameplates, optional academic details, and a compact email footer. The staff editor supports member-supplied alternate names on compatible CMS versions.

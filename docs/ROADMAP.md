@@ -77,7 +77,7 @@ Five decorative heading accents, Home cloud phase and door gesture, member portr
 
 - Relevant directory facets with server-rendered no-JavaScript fallback.
 - Explicit academic relatedIds and stable direct record links; no fabricated edges.
-- Manual Day/Night default, optional Taiwan-time Automatic mode.
+- Light default with a saved visitor-controlled Light/Dark switch.
 - Restrained hover/focus/pressed feedback and unchanged scene geometry.
 - Search, scene content objects, live CMS activation and deployment remain deferred.
 

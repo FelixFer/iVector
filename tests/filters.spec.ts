@@ -23,14 +23,18 @@ test("People role filtering hides empty groups, resets and keeps control focus",
   await page.goto("/people/");
   const filter = page.getByRole("combobox", { name: "Role", exact: true });
   await expect(filter).toBeVisible();
+  const status = page.getByRole("group", { name: "Directory filters" }).getByRole("status");
+  await expect(status).toHaveText("5 members");
+  await expect(page.getByRole("button", { name: "Reset filters" })).toHaveCount(0);
   await filter.focus();
   await filter.selectOption("Assistant Professor");
   await expect(filter).toBeFocused();
   await expect(page.getByRole("heading", { name: "Master’s Students", exact: true })).toBeHidden();
   await expect(page.locator("[data-record]:visible")).toHaveCount(1);
-  await expect(page.getByRole("group", { name: "Directory filters" }).getByRole("status")).toHaveText("1 of 5 records");
+  await expect(status).toHaveText("1 of 5 members");
   await page.getByRole("button", { name: "Reset filters", exact: true }).click();
   await expect(page.locator("[data-record]:visible")).toHaveCount(5);
+  await expect(filter).toBeFocused();
   await expect(page.getByRole("heading", { name: "Master’s Students", exact: true })).toBeVisible();
 });
 
@@ -59,6 +63,7 @@ test("empty directories have no filter controls", async ({ page }) => {
     await page.goto(`/${route}/`);
     await expect(page.getByRole("group", { name: "Directory filters" })).toHaveCount(0);
     await expect(page.getByText(/^No .+ listed\.$/)).toBeVisible();
+    await expect(page.getByRole("link", { name: "Meet the lab", exact: true })).toHaveAttribute("href", "/people/");
   }
 });
 
@@ -68,6 +73,7 @@ test("without JavaScript People retains every record and working anchors", async
     const page = await context.newPage();
     await page.goto(`/people/#${encodeURIComponent(recordAnchor("611521418"))}`);
     await expect(page.locator("[data-record]:visible")).toHaveCount(5);
+
     await expect(page.getByRole("group", { name: "Directory filters" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "611521418@gms.ndhu.edu.tw", exact: true })).toHaveAttribute("href", "mailto:611521418@gms.ndhu.edu.tw");
   } finally { await context.close(); }

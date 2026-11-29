@@ -56,8 +56,8 @@ export default function PrimaryNav() {
       >
         <summary ref={summary}>
           Menu
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.5" />
+          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" shapeRendering="crispEdges">
+            <path d="M1 3h2v2h2v2h2V5h2V3h2v3H9v2H7v2H5V8H3V6H1z" fill="currentColor" />
           </svg>
         </summary>
         <nav aria-label="Primary">{links(navigation, true)}</nav>

@@ -2,6 +2,21 @@ import styles from "./page-accent.module.css";
 
 export type Accent = "About" | "Research" | "Projects" | "People" | "Publications" | "Virtual Lab" | "Not found";
 
+const silhouettes: Record<Exclude<Accent, "Not found">, string> = {
+  About: "M5 2h6v2h1v2h1v2H3V6h1V4h1zM7 8h2v4h3v2H4v-2h3z",
+  Research: "M1 3h5v1h4V3h5v9h-5v1H6v-1H1zm2 2v5h4V6H6V5zm10 0h-3v1H9v4h4z",
+  Projects: "M1 2h14v9H9v2h3v1H4v-1h3v-2H1zm2 2v5h10V4z",
+  People: "M2 2h4v4H2zm8 0h4v4h-4zM1 7h6v6H1zm8 0h6v6H9z",
+  Publications: "M3 2h10v3H3zM1 6h12v3H1zm2 4h12v3H3z",
+  "Virtual Lab": "M3 1h10v13h2v1H1v-1h2zm2 2v11h6V3zm3 5h2v2H8z",
+};
+
+export function AccentIcon({ kind }: { kind: keyof typeof silhouettes }) {
+  return <svg viewBox="0 0 16 16" width="32" height="32" fill="currentColor" shapeRendering="crispEdges" aria-hidden="true">
+    <path d={silhouettes[kind]} fillRule="evenodd" />
+  </svg>;
+}
+
 export function AccentArt({ kind }: { kind: Accent }) {
   return (
     <svg viewBox="0 0 96 72" shapeRendering="crispEdges" aria-hidden="true">
