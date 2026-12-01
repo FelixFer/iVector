@@ -7,7 +7,7 @@ import { MemberPortrait } from "@/components/member-portrait";
 import { AcademicPage, EmptyDirectory, ResourceLinks } from "@/components/academic-page";
 import styles from "@/components/academic-page.module.css";
 import { loadContent } from "@/data/load-content";
-import { memberAlternateName, type Person } from "@/data/content";
+import { memberAlternateName, memberResources, type Person } from "@/data/content";
 import cards from "./people.module.css";
 
 export const metadata: Metadata = {
@@ -32,20 +32,11 @@ export default async function PeoplePage() {
         <section key={role} data-record-group>
           <h2>{role}</h2>
           <ul className={cards.grid} role="list">
-            {members.map(({ id, name, alternateName, interests, skills, websiteUrl, links, profile, photo, studentId, email, nationality, initials }) => {
+            {members.map(person => {
+              const { id, name, alternateName, interests, skills, photo, studentId, email, nationality, initials } = person;
               const alternate = memberAlternateName(name, alternateName);
               const [mailbox, domain] = email?.split("@") ?? [];
-              const resources = [];
-              if (websiteUrl) resources.push({ href: websiteUrl, label: "Personal website" });
-              if (profile) resources.push(profile);
-              resources.push(...(links ?? []));
-              const visited = new Set<string>();
-              const uniqueLinks = resources.filter(({ href }) => {
-                const url = new URL(href).href;
-                if (visited.has(url)) return false;
-                visited.add(url);
-                return true;
-              });
+              const uniqueLinks = memberResources(person);
 
               return (
                 <li key={id} id={recordAnchor(id)} data-record tabIndex={-1} className={cards.card}>

@@ -5,6 +5,7 @@ import { createCmsHandler } from "../cms/server/api";
 import { createTokenVerifier } from "../cms/server/auth";
 import { createRepository } from "../cms/server/repository";
 import { createStorage } from "../cms/server/storage";
+import { verifyProfileDraftPolicy } from "../cms/model";
 
 function required(name: string): string {
   const value = process.env[name];
@@ -16,6 +17,7 @@ let handler: ReturnType<typeof createCmsHandler> | undefined;
 const cmsFunction = {
   async fetch(request: Request) {
     if (!handler) {
+      verifyProfileDraftPolicy();
       const jwks = createRemoteJWKSet(new URL(required("NEON_AUTH_JWKS_URL")));
       const issuer = new URL(required("NEON_AUTH_BASE_URL")).origin;
       const pool = new Pool({ connectionString: required("CMS_DATABASE_URL"), max: 3, connectionTimeoutMillis: 10000, idleTimeoutMillis: 10000, statement_timeout: 10000, query_timeout: 15000 });

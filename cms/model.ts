@@ -36,7 +36,7 @@ const allowed: Record<CmsKind, readonly string[]> = {
 };
 
 export function text(value: unknown, name: string, required = false): string | undefined {
-  if (value === undefined || value === "") {
+  if (value === undefined || (typeof value === "string" && value.length <= 20_000 && !value.trim())) {
     if (required) throw new Error(`${name} is required.`);
     return undefined;
   }
@@ -59,28 +59,27 @@ export function validateDraft(kind: CmsKind, input: unknown): CmsFields {
   for (const [key, value] of Object.entries(input)) {
     if (!allowed[kind].includes(key)) throw new Error(`Unsupported field: ${key}.`);
     if (value === undefined || value === "") continue;
-    if (key === "alternateName" && typeof value === "string" && !value.trim()) continue;
     if (key === "year") {
       if (!Number.isInteger(value) || Number(value) < 1900 || Number(value) > new Date().getFullYear() + 1) throw new Error("Invalid year.");
       output[key] = value;
-    } else if (key === "authors" || key === "relatedIds") {
+    } else if (key === "relatedIds") {
       if (!Array.isArray(value) || value.length > 1000) throw new Error(`Invalid ${key}.`);
-      output[key] = value.map(item => key === "relatedIds" ? validateId(item) : text(item, "Author", true)!);
-      if (key === "relatedIds" && new Set(output[key] as string[]).size !== value.length) throw new Error("Duplicate related record.");
-    } else if (key === "skills") {
-      if (!Array.isArray(value) || value.length > 1000) throw new Error("Invalid skills.");
-      const skills = value.map(skill => {
-        if (typeof skill !== "string") throw new Error("Invalid skill.");
-        return text(skill.trim(), "skill");
-      }).filter((skill): skill is string => skill !== undefined);
-      if (skills.length) output[key] = [...new Set(skills)];
+      output[key] = value.map(validateId);
+      if (new Set(output[key] as string[]).size !== value.length) throw new Error("Duplicate related record.");
+    } else if (key === "skills" || key === "authors") {
+      if (!Array.isArray(value) || value.length > 1000) throw new Error(`Invalid ${key}.`);
+      const label = key === "authors" ? "Author" : "skill";
+      const lines = value.map(item => {
+        if (typeof item !== "string") throw new Error(`Invalid ${label}.`);
+        return text(item, label);
+      }).filter((line): line is string => line !== undefined);
+      if (lines.length) output[key] = key === "skills" ? [...new Set(lines)] : lines;
     } else if (key === "links") {
       if (!Array.isArray(value) || value.length > 30) throw new Error("Invalid resource links.");
       output[key] = value.map(link => ({ label: text(link?.label, "Link label", true)!, href: url(link?.href) }));
     } else {
       const result = text(value, key);
-      if (result && key.endsWith("Url")) output[key] = url(result);
-      else output[key] = result;
+      if (result) output[key] = key.endsWith("Url") ? url(result) : result;
     }
   }
   if (output.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(output.email))) throw new Error("Invalid email.");
@@ -89,7 +88,31 @@ export function validateDraft(kind: CmsKind, input: unknown): CmsFields {
   if (fields.alternateName && !local.memberAlternateName(fields.name ?? "", fields.alternateName)) delete fields.alternateName;
   return fields;
 }
-export function validatePublish(entry: CmsEntry): void {
+export function profileDraftExamples(id: string) {
+  return {
+    interests: "[Draft example] Add a member-approved research interest.",
+    skills: ["[Draft example] Add a member-approved skill."],
+    websiteUrl: `https://portfolio.invalid/${encodeURIComponent(id)}`,
+    links: [{ label: "[Draft example] Professional profile", href: `https://profile.invalid/${encodeURIComponent(id)}` as const }],
+  };
+}
+
+class ProfileExampleError extends Error {}
+
+function checkProfileExamples(fields: CmsFields): void {
+  for (const [key, value] of Object.entries(fields)) {
+    const values = key === "links" ? fields.links!.flatMap(link => [link.label, link.href]) : [value].flat();
+    if (values.some(item => typeof item === "string" && (
+      item.toLowerCase().includes("[draft example]") ||
+      (/^https?:\/\//i.test(item) && /(?:^|\.)invalid\.?$/i.test(URL.parse(item)?.hostname ?? ""))
+    ))) {
+      const labels: Record<string, string> = { interests: "Research interests", skills: "Skills", websiteUrl: "Personal website URL", links: "Professional links" };
+      throw new ProfileExampleError(`Replace or clear the draft example in ${labels[key] ?? key} before publishing.`);
+    }
+  }
+}
+
+export function validatePublish(entry: Pick<CmsEntry, "kind" | "draft" | "sourceNote">): void {
   const f = validateDraft(entry.kind, entry.draft);
   text(entry.sourceNote, "Verified source note", true);
   const required: Record<CmsKind, (keyof CmsFields)[]> = {
@@ -97,8 +120,22 @@ export function validatePublish(entry: CmsEntry): void {
     project: ["title", "description"], person: ["name", "role"], publication: ["title", "venue"],
   };
   for (const key of required[entry.kind]) text(f[key], key, true);
+  if (entry.kind === "person") checkProfileExamples(f);
   if (entry.kind === "publication" && (!f.year || !f.authors?.length)) throw new Error("Publication year and ordered authors are required.");
   if (f.photoId) for (const key of ["photoAlt", "photoSource", "photoPermission"] as const) text(f[key], key, true);
+}
+
+// Fail closed on cold start if a template value ever passes the live publication validator.
+export function verifyProfileDraftPolicy(): void {
+  for (const [field, value] of Object.entries(profileDraftExamples("policy-check"))) {
+    try {
+      validatePublish({ kind: "person", sourceNote: "Policy check", draft: { name: "Test", role: "Test", [field]: value } });
+    } catch (error) {
+      if (error instanceof ProfileExampleError) continue;
+      throw error;
+    }
+    throw new Error(`Member draft publication guard is missing for ${field}.`);
+  }
 }
 
 export function decodePublished(entries: PublishedEntry[], assets: CmsAsset[]): Snapshot {
@@ -129,6 +166,7 @@ export function decodePublished(entries: PublishedEntry[], assets: CmsAsset[]): 
       if (entry.id !== "about" || about) throw new Error("Invalid About singleton.");
       about = { introduction: required("introduction"), vision: f.vision, mission: f.mission, philosophy: f.philosophy, environmentPhoto: photo(f) };
     } else if (entry.kind === "person") {
+      checkProfileExamples(f);
       people.push({
         id: entry.id, relatedIds: f.relatedIds, name: required("name"), role: required("role"),
         alternateName: f.alternateName, studentId: f.studentId, email: f.email, nationality: f.nationality, initials: f.initials,
@@ -192,18 +230,4 @@ export function validateSnapshot(input: unknown): Snapshot {
   return { ...snapshot, about: { ...snapshot.about, environmentPhoto: readPhoto(about.environmentPhoto) }, people: snapshot.people.map(person => ({ ...person, photo: photos.get(person.id) })) };
 }
 
-export const seedEntries: CmsEntry[] = [
-  { id: "home", kind: "home", draft: { text: local.homeIntroduction.text }, sourceNote: "Approved institutional identity copy." },
-  { id: "about", kind: "about", draft: { introduction: local.about.introduction }, sourceNote: "Approved institutional identity copy." },
-  ...local.people.map(person => ({
-    id: person.id,
-    kind: "person" as const,
-    draft: {
-      name: person.name, alternateName: person.alternateName, role: person.role, studentId: person.studentId, email: person.email,
-      nationality: person.nationality, initials: person.initials, interests: person.interests,
-      skills: person.skills ? [...person.skills] : undefined, websiteUrl: person.websiteUrl,
-      links: person.links ? [...person.links] : undefined, profileUrl: person.profile?.href,
-    },
-    sourceNote: person.profile?.href ?? "Member details supplied and approved by project owner on 2026-11-15.",
-  })),
-].map((entry, order) => ({ ...entry, order, revision: 1, publishedOrder: null, published: null, updatedAt: new Date(0).toISOString() } as CmsEntry));
+export { seedEntries } from "./initial-entries.ts";

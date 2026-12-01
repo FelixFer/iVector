@@ -215,6 +215,9 @@ test("movement schedules frames only while input is held", async ({ page }) => {
   });
   await page.goto("/virtual-lab/");
   await page.clock.runFor(200);
+  const scene = page.getByRole("group", { name: "Walk around the lab" });
+  await expect(scene).toBeFocused();
+  await expect(scene).toHaveAttribute("data-motion-active", "true");
   const count = () => page.locator("html").getAttribute("data-frame-count");
   const idle = await count();
   await page.clock.runFor(300);

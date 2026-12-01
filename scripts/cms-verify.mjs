@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { root, readSnapshot, reportFailure } from './cms-common.mjs';
+import { verifyMemberCards } from './verify-member-cards.mjs';
 
 try {
   const snapshot = await readSnapshot();
@@ -12,10 +13,7 @@ try {
   }
   await readFile(resolve(root, 'out/404.html'));
   const people = await readFile(resolve(root, 'out/people/index.html'), 'utf8');
-  for (const person of snapshot.people) {
-    const escaped = person.name.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#x27;');
-    assert.ok(people.includes(escaped), 'A published member is absent from the export');
-  }
+  verifyMemberCards(people, snapshot);
   const expected = new Set([snapshot.about.environmentPhoto, ...snapshot.people.map(person => person.photo)].filter(Boolean).map(photo => photo.src.split('/').at(-1)));
   let files = [];
   try { files = await readdir(resolve(root, 'out/cms-assets')); } catch (error) { if (error.code !== 'ENOENT') throw error; }

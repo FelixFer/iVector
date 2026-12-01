@@ -4,6 +4,8 @@ Significant project changes are recorded here. Keep entries concise and date the
 
 ## Unreleased
 
+- Made Neon the source for release profiles and added a generated offline snapshot for development and CI. Staff can edit five private People drafts with marked examples that the CMS blocks from publication. Fixed whitespace-only optional fields, blank author lines, and the missing-page browser title.
+
 - Replaced the theme picker with a manual pixel-window switch. Improved the Home index, People filters, directory layouts, mobile menu alignment, and Virtual Lab wayfinding.
 
 - Fixed mobile menu dismissal, made Home and About actions reflect published content, improved keyboard return to Virtual Lab movement, and refreshed missing-page responses after local rebuilds.

@@ -38,6 +38,29 @@ test("CMS validates fields at trust boundaries and requires verified publication
   expect(() => decodePublished([...records, records[0]], [])).toThrow("Duplicate");
 });
 
+test("staff can clear optional text and paste an author list with blank lines", () => {
+  expect(validateDraft("person", { interests: " \n ", websiteUrl: "   ", email: " " })).toEqual({});
+  expect(validateDraft("publication", { authors: [" Li ", "", " Wu", "Li", "  "] }).authors).toEqual(["Li", "Wu", "Li"]);
+  expect(() => validatePublish({ ...approved()[0], kind: "publication", draft: { title: "Test", venue: "Test", year: 2025, authors: ["  "] } })).toThrow("authors");
+  expect(() => validateDraft("publication", { authors: [null] })).toThrow("Author");
+});
+
+test("example fields are editable in drafts and rejected individually at publication and export", () => {
+  const member = approved()[2];
+  for (const [field, message] of [
+    [{ interests: "[Draft example] Add an interest" }, "Research interests"],
+    [{ skills: ["[Draft example] Add a skill"] }, "Skills"],
+    [{ websiteUrl: "https://portfolio.invalid./member" }, "Personal website"],
+    [{ links: [{ label: "[Draft example] Link", href: "https://profile.example.test" }] }, "Professional links"],
+    [{ links: [{ label: "Profile", href: "https://profile.invalid/member" }] }, "Professional links"],
+  ] as const) {
+    const draft = validateDraft("person", { ...member.draft, ...field });
+    expect(() => validatePublish({ ...member, draft })).toThrow(message);
+    expect(() => toPublishedSnapshot([...approved().slice(0, 2), { ...member, published: draft }], [])).toThrow(message);
+    expect(() => validatePublish({ ...member, draft: member.draft })).not.toThrow();
+  }
+});
+
 test("published images accept owner provenance and become portable assets", () => {
   const entries = approved();
   const asset: CmsAsset = { id: "portrait", key: "private/portrait.webp", mime: "image/webp", width: 200, height: 200, size: 50, sha256: "a".repeat(64) };

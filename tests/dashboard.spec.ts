@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { seedEntries, validateDraft, type CmsEntry } from "../cms/model";
+import { profileDraftExamples, seedEntries, validateDraft, validatePublish, type CmsEntry } from "../cms/model";
 
 test("dashboard exports no draft data and explains missing activation", async ({ page, request }) => {
   await page.goto("/dashboard/");
@@ -69,7 +69,11 @@ async function mockCMS(page: Page) {
     const id = decodeURIComponent(path.split("/")[2]);
     const entry = state.entries.find(item => item.id === id)!;
     if (method === "DELETE") { state.entries = state.entries.filter(item => item.id !== id); return route.fulfill({ headers, json: { deleted: true } }); }
-    if (path.endsWith("/publish")) { entry.published = structuredClone(entry.draft); entry.publishedOrder = entry.order; }
+    if (path.endsWith("/publish")) {
+      try { validatePublish(entry); }
+      catch (error) { return route.fulfill({ status: 422, headers, json: { error: (error as Error).message } }); }
+      entry.published = structuredClone(entry.draft); entry.publishedOrder = entry.order;
+    }
     else if (path.endsWith("/unpublish")) { entry.published = null; entry.publishedOrder = null; }
     else Object.assign(entry, { ...body, draft: validateDraft(entry.kind, body.draft) });
     entry.revision += 1;
@@ -137,6 +141,32 @@ test.describe("configured dashboard with mocked services", () => {
       await expect(page.getByLabel(expected, { exact: true })).toBeVisible();
     }
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  });
+
+  test("staff can clear example fields and publish the saved profile", async ({ page }) => {
+    const state = await mockCMS(page);
+    const person = state.entries.find(record => record.kind === "person")!;
+    Object.assign(person.draft, profileDraftExamples(person.id));
+    await login(page);
+    await page.getByRole("button", { name: "People", exact: true }).click();
+    page.on("dialog", dialog => dialog.accept());
+    const publish = page.getByRole("button", { name: "Publish saved draft" });
+    await publish.click();
+    await expect(page.getByRole("main").getByRole("alert")).toContainText("Research interests");
+    expect(person.published).toBeNull();
+    const interests = page.getByRole("textbox", { name: "Research interests", exact: true });
+    await interests.fill("   ");
+    await page.locator('textarea[name="skills"]').fill("");
+    await page.getByLabel("Personal website URL").fill("");
+    await page.getByRole("button", { name: "Remove resource 1" }).click();
+    await page.getByRole("button", { name: "Save draft" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Draft saved" })).toBeVisible();
+    await expect(publish).toBeEnabled();
+    await page.getByRole("button", { name: "Reload saved version" }).click();
+    await expect(interests).toHaveValue("");
+    await publish.click();
+    await expect(page.getByRole("status").filter({ hasText: "Published for the next website build" })).toBeVisible();
+    expect(person.published?.name).toBe(person.draft.name);
   });
 
   test("publishes saved drafts and keeps record IDs permanent", async ({ page }) => {

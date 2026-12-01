@@ -16,6 +16,8 @@ The optional People field `alternateName` carries a member-supplied spelling thr
 
 Released on 2026-11-28 as production deployment 6 of `ivectorcms`. The staff-origin and unauthenticated-access checks passed after release. The existing published content passed the updated read-only validator.
 
+Production deployment 7 added the People draft example guard. The five profiles received marked draft examples after the guard was verified. A private backup and a comparison against the published view confirmed that the five published records and their order were preserved.
+
 For a People update, bundle the current validator, deploy the prebuilt `ivectorcms` Function, and verify the staff origins against `CMS_ALLOWED_ORIGINS`. The scoped command below retains existing Function environment variables. After release, use the updated dashboard and run `cms:check`, `cms:build`, and `cms:verify` for a private build of the published records.
 
 The CLI native-package staging could not spawn npm on this Windows installation. `neon.ts` therefore deploys a prebuilt archive. Prepare it with these commands, then deploy using private environment values:
@@ -57,6 +59,8 @@ A shared account attributes every edit to the same identity. Rotate its password
 
 Save draft preserves the published version. Publish validates required copy, explicit relationships, years/authors/URLs, and image metadata before replacing that record's published fields/order. Revision conflicts retain the unsaved form and require reloading/reviewing the current record. Remove inbound references before unpublishing a directory entry. Home/About stay published. A published or referenced record cannot be deleted.
 
+People drafts can contain editable examples in research interests, skills, personal website, and professional links. Replace each example with a member-approved detail or clear the field. Publication names the field that still contains the `[Draft example]` marker or a reserved `.invalid` address. Leave portraits and relationships empty until approved material is available.
+
 For images, upload an approved raster file, supply meaningful alt text, a descriptive source, and permission; an optional source URL can accompany owner-supplied photographs. Upload validation and WebP conversion run server-side. No source URL is required for an original photograph. Publishing content updates Neon, **not the deployed website**.
 
 ## Private review commands
@@ -70,7 +74,9 @@ npm run preview
 
 `cms:check` reads one consistent published snapshot and checks referenced image availability/checksums without writing files. `cms:build` downloads only published referenced images, validates the content, and builds `out/`. Internal provenance, drafts, authentication, and storage secrets stay out of public output. Serve the export at http://127.0.0.1:4173 and review all seven public pages, the 404, and the dashboard shell. Stop the preview before running browser tests.
 
-The ignored `.cms/snapshot.json` contains only the public content used for that build; `public/cms-assets/` contains its published images. Normal `npm run build` clears generated CMS images and selects approved local records explicitly. CMS errors fail private builds rather than substituting stale local records. Retain a successful private export separately for rollback; rebuilding an old commit can fetch newer CMS content. No public CI webhook or automatic deployment is configured.
+The ignored `.cms/snapshot.json` holds the public content used for that build. Its images are staged in `public/cms-assets/`. A private release build requires a valid Neon snapshot and working service access. `cms:verify` compares the exported People cards with that snapshot, including their order, profile fields, links, and portraits. Retain a successful private export for rollback because rebuilding an old commit can fetch newer content.
+
+Use `npm run cms:offline` to refresh the approved copy for local development and public CI. Review the generated changes in `src/data/approved-content.ts` and any approved images in `src/data/approved-assets/` before committing them. `npm run dev` and `npm run build` stage those images and use the generated copy without Neon credentials. Release exports use `npm run cms:build`.
 
 ## Backup and isolated restoration
 

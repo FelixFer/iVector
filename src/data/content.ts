@@ -1,3 +1,5 @@
+import { approved } from "./approved-content.ts";
+
 export type Resource = {
   label: string;
   href: `https://${string}` | `http://${string}`;
@@ -53,6 +55,20 @@ export function memberAlternateName(name: string, alternateName?: string) {
   return alternate && comparable(alternate) !== comparable(name) ? alternate : undefined;
 }
 
+export function memberResources({ websiteUrl, profile, links }: Person): Resource[] {
+  const resources: Resource[] = [];
+  if (websiteUrl) resources.push({ href: websiteUrl, label: "Personal website" });
+  if (profile) resources.push(profile);
+  resources.push(...(links ?? []));
+  const seen = new Set<string>();
+  return resources.filter(({ href }) => {
+    const url = new URL(href).href;
+    if (seen.has(url)) return false;
+    seen.add(url);
+    return true;
+  });
+}
+
 export type Publication = {
   relatedIds?: readonly string[];
   id: string;
@@ -71,18 +87,9 @@ type About = {
   environmentPhoto?: Photo;
 };
 
-// Add only approved copy and verified records. See docs/CONTENT_GUIDELINES.md.
-export const homeIntroduction: { text?: string } = { text: "iVector Lab is based in the Department of Computer Science and Information Engineering at National Dong Hwa University." };
-export const about: About = { introduction: "Based in Hualien, Taiwan, iVector Lab is part of National Dong Hwa University’s Department of Computer Science and Information Engineering." };
-export const researchAreas: readonly ResearchArea[] = [];
-export const projects: readonly Project[] = [];
-export const people: readonly Person[] = [
-  { id: "yu-chieh-ho", name: "Yu-Chieh Ho", role: "Assistant Professor", profile: { label: "Official profile", href: "https://sys.ndhu.edu.tw/RD/TeacherTreasury/tlist.aspx?tcher=13763" }, initials: "YH" },
-  ...[
-    ["Felix Ferdinand", "611521418", "Indonesia", "FF"],
-    ["李彥龍", "611521207", "Taiwan", "李"],
-    ["邱柏誠", "611521212", "Taiwan", "邱"],
-    ["Vo Cong Vinh", "611421316", "Vietnam", "VCV"],
-  ].map(([name, studentId, nationality, initials]) => ({ id: studentId, name, studentId, nationality, initials, email: studentId + "@gms.ndhu.edu.tw", role: "Master’s Students" })),
-];
-export const publications: readonly Publication[] = [];
+export const homeIntroduction: { text?: string } = approved.homeIntroduction;
+export const about: About = approved.about;
+export const researchAreas: readonly ResearchArea[] = approved.researchAreas;
+export const projects: readonly Project[] = approved.projects;
+export const people: readonly Person[] = approved.people;
+export const publications: readonly Publication[] = approved.publications;

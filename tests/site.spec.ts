@@ -225,6 +225,7 @@ test("key layouts pass automated accessibility checks and missing URLs return 40
   }
   const response = await page.goto("/missing-page/");
   expect(response?.status()).toBe(404);
+  await expect(page).toHaveTitle("Page not found · iVector Lab");
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
   await expect(page.locator("body")).not.toContainText(developmentCopy, { useInnerText: true });
 });

@@ -79,9 +79,9 @@ Start with the [PRD](docs/PRD.md) and [site structure](docs/SITE_STRUCTURE.md). 
 
 All names, research information, project details, publication records, member profiles, and contact information must be verified against official laboratory sources before publication. Do not treat generated examples or placeholders as factual.
 
-Add approved records to `src/data/content.ts`. Public pages hide missing optional copy and use short directory empty states. Track content gaps and the [next content phase](docs/CONTENT_GUIDELINES.md#12-next-content-phase) in the documentation. The current build asks search engines to skip indexing. See the [release checklist](docs/DEPLOYMENT.md) before publishing.
+Edit and publish approved records in the staff dashboard. Public pages hide missing optional copy and use short directory empty states. Track content gaps in the [content guidelines](docs/CONTENT_GUIDELINES.md#12-next-content-phase). The current build asks search engines to skip indexing. See the [release checklist](docs/DEPLOYMENT.md) before publishing.
 
 ## Staff editing and private review
 
-The protected `/dashboard/` edits Home/About copy and the four academic directories through Neon. See [CMS handoff](docs/CMS_HANDOFF.md) for account activation, publishing, private review builds, and recovery. Normal builds and public GitHub checks use approved local records; CMS-backed exports are built privately. Public deployment remains separate.
+The protected `/dashboard/` edits Home/About copy and the four academic directories through Neon. Build release exports with `npm run cms:build` and check them with `npm run cms:verify`. Offline development and public GitHub checks use a generated copy of the approved snapshot. See the [CMS handoff](docs/CMS_HANDOFF.md) for editing, refreshing the offline copy, and recovery.
 

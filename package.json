@@ -6,6 +6,7 @@
     "node": "24.x"
   },
   "scripts": {
+    "predev": "node scripts/cms-local-build.mjs --assets-only",
     "dev": "next dev",
     "build": "node scripts/cms-local-build.mjs",
     "preview": "node scripts/serve-export.mjs",
@@ -14,6 +15,7 @@
     "test": "playwright test",
     "cms:setup": "node --env-file-if-exists=.env.local scripts/cms-setup.mjs",
     "cms:check": "node --env-file-if-exists=.env.local scripts/cms-check.mjs",
+    "cms:offline": "node --env-file-if-exists=.env.local scripts/cms-offline.mjs",
     "cms:build": "node --env-file-if-exists=.env.local scripts/cms-build.mjs",
     "cms:verify": "node --env-file-if-exists=.env.local scripts/cms-verify.mjs",
     "cms:backup": "node --env-file-if-exists=.env.local scripts/cms-backup.mjs",
