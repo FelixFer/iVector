@@ -5,8 +5,8 @@ export type Direction = "up" | "down" | "left" | "right";
 export type Guide = Point & { label: string; href: string; color: string; dialogue: string; sign: Point };
 
 export const guides: readonly Guide[] = [
-  { ...navigation[2], x: 60, y: 58, sign: { x: 58, y: 10 }, color: "#284e6d", dialogue: "Browse research areas." },
-  { ...navigation[3], x: 180, y: 58, sign: { x: 180, y: 10 }, color: "#426347", dialogue: "Browse projects and resources." },
+  { ...navigation[2], x: 60, y: 58, sign: { x: 58, y: 10 }, color: "#284e6d", dialogue: "See the blue monitor on the left desk? Walk up to it to play The Signal Box and predict which lamps will light up." },
+  { ...navigation[3], x: 180, y: 58, sign: { x: 180, y: 10 }, color: "#426347", dialogue: "See the glowing book on the far right? Walk up to it to play Light the Lab and connect the battery to the lamp." },
   { ...navigation[4], x: 96, y: 114, sign: { x: 53, y: 82 }, color: "#87543b", dialogue: "Find lab member profiles." },
   { ...navigation[5], x: 138, y: 122, sign: { x: 226, y: 82 }, color: "#70547e", dialogue: "Browse publications and paper links." },
 ];

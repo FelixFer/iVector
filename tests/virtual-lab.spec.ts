@@ -11,6 +11,11 @@ const routes: Point[][] = [
   [{ x: 120, y: 98 }, { x: 139, y: 98 }, { x: 139, y: 114 }, { x: 148, y: 114 }, { x: 148, y: 120 }],
 ];
 
+const gameClues: Record<string, RegExp> = {
+  Research: /blue monitor on the left desk.*The Signal Box/,
+  Projects: /glowing book on the far right.*Light the Lab/,
+};
+
 test("scene geometry supports all doorways, boundaries and guide interactions", () => {
   expect(canStand(spawn)).toBe(true);
   for (const [x, y, width, height] of obstacles) expect(canStand({ x: x + width / 2, y: y + height / 2 })).toBe(false);
@@ -156,6 +161,8 @@ test("walk to each guide, open dialogue with E, restore focus and follow its lin
     await page.keyboard.press("e");
     const dialogue = page.getByRole("dialog", { name: `${guide.label} Guide` });
     await expect(dialogue).toBeVisible();
+    const clue = gameClues[guide.label];
+    if (clue) await expect(dialogue).toHaveAccessibleDescription(clue);
     const stopped = await position(page);
     await page.keyboard.down("ArrowRight"); await page.clock.runFor(400); await page.keyboard.up("ArrowRight");
     expect(await position(page)).toEqual(stopped);
@@ -276,12 +283,30 @@ test("mobile guides, touch hold and reduced motion work", async ({ browser, base
       const button = scene.getByRole("button", { name: `Talk to ${guide.label} Guide` });
       const box = (await button.boundingBox())!;
       expect(box.width).toBeGreaterThanOrEqual(44); expect(box.height).toBeGreaterThanOrEqual(44);
-      await button.tap(); await expect(page.getByRole("dialog")).toBeVisible();
+      await button.tap();
+      const dialogue = page.getByRole("dialog", { name: `${guide.label} Guide` });
+      await expect(dialogue).toBeVisible();
+      const clue = gameClues[guide.label];
+      if (clue) {
+        await expect(dialogue).toHaveAccessibleDescription(clue);
+        await expect(dialogue).toHaveJSProperty("scrollWidth", await dialogue.evaluate(element => element.clientWidth));
+      }
       if (guide === guides[0]) {
         await page.screenshot({ path: testInfo.outputPath("dialogue-mobile.png"), fullPage: true });
         expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze()).violations).toEqual([]);
       }
-      await page.getByRole("button", { name: "Close", exact: true }).tap();
+      await dialogue.getByRole("button", { name: "Close", exact: true }).tap();
+      await expect(button).toBeFocused();
+      if (clue) {
+        await page.getByRole("switch", { name: "Dark mode" }).tap();
+        await expect(page.locator("html")).toHaveAttribute("data-atmosphere", "night");
+        await button.tap();
+        await expect(dialogue).toHaveAccessibleDescription(clue);
+        await expect(dialogue).toHaveJSProperty("scrollWidth", await dialogue.evaluate(element => element.clientWidth));
+        await dialogue.getByRole("button", { name: "Close", exact: true }).tap();
+        await expect(button).toBeFocused();
+        await page.getByRole("switch", { name: "Dark mode" }).tap();
+      }
       await button.tap();
       await page.getByRole("dialog").getByRole("link", { name: `Open ${guide.label}` }).tap();
       await expect(page).toHaveURL(guide.href);
