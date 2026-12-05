@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { exportContent } from "./fixtures/export-content";
 
 test("accent finishes once and stays still after system preference changes", async ({ page }, testInfo) => {
   await page.goto("/research/");
@@ -28,13 +29,15 @@ test("academic accents stay decorative and still under reduced motion", async ({
 });
 
 test("email copying reports success and failure while keeping mail links", async ({ page }) => {
+  const email = exportContent.people.find(member => member.email)?.email;
+  test.skip(!email, "The fixture export supplies a member email.");
   await page.setViewportSize({ width: 320, height: 900 });
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (text: string) => { (window as unknown as { copied: string }).copied = text; } } });
   });
   await page.goto("/people/");
-  const copy = page.getByRole("button", { name: "Copy email 611521418@gms.ndhu.edu.tw", exact: true });
-  const address = page.getByRole("link", { name: "611521418@gms.ndhu.edu.tw", exact: true });
+  const copy = page.getByRole("button", { name: `Copy email ${email}`, exact: true });
+  const address = page.getByRole("link", { name: email, exact: true });
   await copy.scrollIntoViewIfNeeded();
   const before = (await copy.boundingBox())!;
   const emailBox = (await address.boundingBox())!;
@@ -45,10 +48,10 @@ test("email copying reports success and failure while keeping mail links", async
   await expect(copy).toHaveText("Copied");
   await expect(page.getByRole("status").filter({ hasText: "Email copied." })).toHaveCount(1);
   expect(await copy.boundingBox()).toEqual(before);
-  expect(await page.evaluate(() => (window as unknown as { copied: string }).copied)).toBe("611521418@gms.ndhu.edu.tw");
+  expect(await page.evaluate(() => (window as unknown as { copied: string }).copied)).toBe(email);
   await expect(page.getByText("Copied", { exact: true })).toHaveCount(0);
   await page.evaluate(() => { navigator.clipboard.writeText = async () => { throw new Error("denied"); }; });
   await copy.click();
   await expect(page.getByText("Select email to copy", { exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: "611521418@gms.ndhu.edu.tw", exact: true })).toHaveAttribute("href", "mailto:611521418@gms.ndhu.edu.tw");
+  await expect(address).toHaveAttribute("href", `mailto:${email}`);
 });

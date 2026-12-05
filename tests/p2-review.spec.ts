@@ -1,18 +1,19 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { navigation } from "../src/data/site";
+import { exportContent } from "./fixtures/export-content";
 
 test("the Home index swaps a single illustration and gives keyboard focus priority", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
   const index = page.locator("#about-the-lab");
   const art = index.locator("[data-illustration]:visible");
-  await expect(art).toHaveAttribute("data-illustration", "People");
+  await expect(art).toHaveAttribute("data-illustration", exportContent.researchAreas.length ? "Research" : exportContent.people.length ? "People" : "About");
   await expect(page.locator("html")).toHaveAttribute("data-motion-paused", "false");
   await index.getByRole("link", { name: "About" }).hover();
   await expect(art).toHaveAttribute("data-illustration", "About");
   const research = index.getByRole("link", { name: "Research" });
-  const people = index.getByRole("link", { name: "People 5 members", exact: true });
+  const people = index.locator('a[data-destination="People"]');
   await research.hover();
   await expect(art).toHaveCount(1);
   await expect(art).toHaveAttribute("data-illustration", "Research");
@@ -47,10 +48,13 @@ test("navigation hover and focus feedback stays in place and respects reduced mo
   expect(await link.boundingBox()).toEqual(before);
   await link.focus();
   await expect(link).toHaveCSS("outline-style", "solid");
-  await page.goto("/people/");
-  const email = page.getByRole("link", { name: "611521418@gms.ndhu.edu.tw", exact: true });
-  await email.focus();
-  await expect(email).toHaveCSS("text-decoration-thickness", "2px");
+  const member = exportContent.people.find(person => person.email);
+  if (member) {
+    await page.goto("/people/");
+    const email = page.getByRole("link", { name: member.email, exact: true });
+    await email.focus();
+    await expect(email).toHaveCSS("text-decoration-thickness", "2px");
+  }
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/virtual-lab/");
   const destination = page.getByRole("navigation", { name: "Scene destinations" }).getByRole("link").first();

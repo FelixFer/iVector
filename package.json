@@ -9,6 +9,7 @@
     "predev": "node scripts/cms-local-build.mjs --assets-only",
     "dev": "next dev",
     "build": "node scripts/cms-local-build.mjs",
+    "build:test": "node scripts/cms-local-build.mjs --test",
     "preview": "node scripts/serve-export.mjs",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",

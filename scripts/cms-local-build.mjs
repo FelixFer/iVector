@@ -8,11 +8,12 @@ import { approved } from '../src/data/approved-content.ts';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const assetDirectory = resolve(root, 'public/cms-assets');
 const reportFailure = () => { console.error('Local static build failed.'); process.exitCode = 1; };
+const testing = process.argv.includes('--test');
 
 try {
   if (assetDirectory !== resolve(root, 'public/cms-assets')) throw new Error('Unsafe generated asset path');
   await rm(assetDirectory, { recursive: true, force: true });
-  const photos = [approved.about.environmentPhoto, ...approved.people.map(member => member.photo)].filter(Boolean);
+  const photos = testing ? [] : [approved.about.environmentPhoto, ...approved.people.map(member => member.photo)].filter(Boolean);
   if (photos.length) await mkdir(assetDirectory, { recursive: true });
   for (const src of new Set(photos.map(photo => photo.src))) {
     const match = /^\/cms-assets\/([a-f0-9]{64})\.webp$/.exec(src);
@@ -23,8 +24,15 @@ try {
     await writeFile(resolve(assetDirectory, name), bytes);
   }
   if (process.argv.includes('--assets-only')) process.exit(0);
+  const env = { ...process.env, CMS_CONTENT_SOURCE: testing ? 'fixture' : 'local' };
+  if (testing) Object.assign(env, {
+    IVECTOR_TEST_EXPORT: '1',
+    NEXT_PUBLIC_CMS_AUTH_URL: 'https://cms-auth.example.test',
+    NEXT_PUBLIC_CMS_API_URL: 'https://cms-api.example.test',
+    NEXT_PUBLIC_GAME_API_URL: '/_test/game',
+  });
   const child = spawn(process.execPath, [resolve(root, 'node_modules/next/dist/bin/next'), 'build'], {
-    cwd: root, stdio: 'inherit', env: { ...process.env, CMS_CONTENT_SOURCE: 'local' },
+    cwd: root, stdio: 'inherit', env,
   });
   process.exitCode = await new Promise((resolveExit, reject) => {
     child.once('error', reject);

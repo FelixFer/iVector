@@ -1,7 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { navigation } from "../src/data/site";
-import { people, projects, publications, researchAreas } from "../src/data/content";
+import { exportContent } from "./fixtures/export-content";
+
+const { people, projects, publications, researchAreas } = exportContent;
+const heroAction = researchAreas.length ? ["Explore Research", "/research/"] : people.length ? ["Meet the lab", "/people/"] : ["Enter Virtual Lab", "/virtual-lab/"];
 
 test.beforeEach(async ({ page }) => { await page.addInitScript(() => sessionStorage.removeItem("ivector-position-v1")); });
 
@@ -26,9 +29,9 @@ test("Home hero opens the lab by keyboard and promotes the available directory o
   try {
     const touchPage = await mobile.newPage();
     await touchPage.goto("/");
-    const label = researchAreas.length ? "Explore Research" : "Meet the lab";
+    const [label, href] = heroAction;
     await touchPage.getByRole("link", { name: label, exact: true }).tap();
-    await expect(touchPage).toHaveURL(researchAreas.length ? "/research/" : "/people/");
+    await expect(touchPage).toHaveURL(href);
   } finally {
     await mobile.close();
   }
@@ -51,7 +54,7 @@ for (const width of [375, 390]) {
     await expect(page.getByRole("switch", { name: "Dark mode" })).toBeFocused();
     await expect(nav).toBeHidden();
     await page.keyboard.press("Tab");
-    const directory = page.getByRole("link", { name: researchAreas.length ? "Explore Research" : "Meet the lab", exact: true });
+    const directory = page.getByRole("link", { name: heroAction[0], exact: true });
     await expect(directory).toBeFocused();
     await directory.click({ trial: true });
 
@@ -73,7 +76,7 @@ test("mobile disclosure flows above the content without JavaScript", async ({ br
     const last = nav.getByRole("link", { name: "Virtual Lab" });
     await last.focus();
     await page.keyboard.press("Tab");
-    const hero = page.getByRole("link", { name: researchAreas.length ? "Explore Research" : "Meet the lab", exact: true });
+    const hero = page.getByRole("link", { name: heroAction[0], exact: true });
     await expect(hero).toBeFocused();
     expect((await hero.boundingBox())!.y).toBeGreaterThanOrEqual((await nav.boundingBox())!.y + (await nav.boundingBox())!.height);
   } finally {
