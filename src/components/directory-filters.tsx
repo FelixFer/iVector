@@ -10,6 +10,7 @@ const labels: Record<Facet, string> = { category: "Category", year: "Year", role
 export function DirectoryFilters({ records, facets, children, memberCount = false }: { records: readonly FilterRecord[]; facets: readonly Facet[]; children: ReactNode; memberCount?: boolean }) {
   const root = useRef<HTMLDivElement>(null);
   const lastSelect = useRef<HTMLSelectElement>(null);
+  const hiddenAnchor = useRef<HTMLElement>(null);
   const id = useId();
   const [ready, setReady] = useState(false);
   const [selection, setSelection] = useState<Selection>({});
@@ -32,6 +33,12 @@ export function DirectoryFilters({ records, facets, children, memberCount = fals
     container.querySelectorAll<HTMLElement>("[data-record-group]").forEach(group => {
       group.hidden = !group.querySelector("[data-record]:not([hidden])");
     });
+    const target = hiddenAnchor.current;
+    if (target && !target.hidden) {
+      hiddenAnchor.current = null;
+      target.scrollIntoView();
+      target.focus({ preventScroll: true });
+    }
   }, [records, selection]);
 
   useEffect(() => {
@@ -41,9 +48,13 @@ export function DirectoryFilters({ records, facets, children, memberCount = fals
       try { anchor = decodeURIComponent(fragment.slice(1)); } catch { return; }
       const target = document.getElementById(anchor);
       if (!target?.hasAttribute("data-record") || !root.current?.contains(target)) return;
-      // Fragment navigation must reach a record even if an earlier filter hid it.
-      setSelection({});
       cancelAnimationFrame(frame);
+      if (target.hidden) {
+        hiddenAnchor.current = target;
+        setSelection({});
+        return;
+      }
+      hiddenAnchor.current = null;
       frame = requestAnimationFrame(() => { target.scrollIntoView(); target.focus({ preventScroll: true }); });
     }
     const onHashChange = () => reveal(location.hash);
