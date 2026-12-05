@@ -35,6 +35,13 @@ jobs:
           name: static-review-${{ github.sha }}
           path: out/
           retention-days: 7
+      - name: Build temporary export with fixture content and mock endpoints
+        run: npm run build:test
+      - name: Test fixture content, staff editing, and ranked scores
+        run: npm test
+        env:
+          CMS_UI_MOCK: "1"
+          PLAYWRIGHT_BROWSER_CHANNEL: chromium
       - uses: actions/upload-artifact@v4
         if: always()
         with:

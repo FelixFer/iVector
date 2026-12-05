@@ -92,6 +92,8 @@ Before release, check:
 
 Run `npm run lint`, `npm run typecheck`, `npm run build`, then `npm test`. The Playwright suite serves `out/` and checks direct route loads, missing URLs, responsive behavior, keyboard and touch interactions, and automated accessibility in Chrome.
 
+For the connected dashboard and ranked game cases, run `npm run build:test`, then set `CMS_UI_MOCK=1` when running `npm test`. This replaces `out/` with a fixture export. The browser intercepts its CMS and game endpoints locally. It checks discarding unsaved changes, replacing photos, ranked submissions, practice fallback, and replay across Taipei midnight. The fixture export also exercises a populated academic directory and an expanded roster. Run `npm run build` again to restore the approved-content preview. CI uploads the approved export before it builds the fixtures.
+
 Virtual Lab tests cover collision geometry, all four doorway routes, normalized diagonal speed, proximity and room detection, input cancellation, dialogue focus containment/restoration, repeated dialogue opening, touch movement, reduced motion, and navigation without JavaScript. Review the scene at 320, 767, 768, 896, and 1280 px. Touch is emulated in Chrome; physical-device and other-browser checks remain separate.
 
 Check automatic focus on both direct loads and navigation from Home without scrolling. Delay hydration to verify that a visitor's existing control focus is preserved. Check minimum 12 px room signs against NPC hit areas at all five widths, immediate keyboard movement, nearby desktop/touch prompts, and that Tab never restarts movement.
