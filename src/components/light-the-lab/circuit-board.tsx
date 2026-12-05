@@ -44,7 +44,7 @@ export default function CircuitBoard({ board, tiles, powerPulse, locked, won, on
   powerPulse: readonly number[];
   locked: boolean;
   won: boolean;
-  onTurn: (index: number, timestamp: number) => void;
+  onTurn: (index: number) => void;
 }) {
   const { powered } = power(board, tiles);
   return (
@@ -75,7 +75,7 @@ export default function CircuitBoard({ board, tiles, powerPulse, locked, won, on
                 data-powered={connected}
                 data-terminal={Boolean(terminalBit)}
                 aria-label={`${edge}Row ${Math.floor(index / 4) + 1}, column ${index % 4 + 1}. Cable connects ${ends.map(({ side }) => side).join(" and ")}.${connected ? " Powered." : ""}`}
-                onClick={(event) => onTurn(index, event.timeStamp)}
+                onClick={() => onTurn(index)}
               >
                 <svg viewBox="0 0 32 32" aria-hidden="true" shapeRendering="crispEdges">
                   <path className={styles.sheath} d={cable} />

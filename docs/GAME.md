@@ -8,6 +8,8 @@ The game uses a versioned seven-board daily bank selected by Taipei date. Each t
 
 Browser identifiers are random and stored locally. They support one personal best per browser/day, not proof of identity. Clearing storage, automated solvers, and different devices can affect casual rankings. Nicknames are public display labels. Staff can hide a result through Game scores; this excludes all that player's scores for that day.
 
+The start response includes the Top 5 for the date on its board. Reopening the puzzle retains the original round and date. A new round loads the standings for its own date, including after Taipei midnight. If the service is unavailable, the board opens as unranked practice and its local clock starts when the player can rotate tiles.
+
 ### Backend
 
 A separate Neon Function (`ivectorgame`) uses GAME_DATABASE_URL, restricted to lab_game tables. It reuses the existing owner JWT verification for /admin. Academic runtime grants remain separate. Public operations are GET /today, POST /start, POST /finish, POST /submit. The server issues random run IDs and validates player IDs, histories, and names. Starts are limited to 30 per player/hour. CORS uses explicitly configured local/site origins. Browser identifiers can be replaced, so this limit provides modest abuse resistance only.

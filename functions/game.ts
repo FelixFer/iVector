@@ -40,11 +40,13 @@ const gameFunction = {
       if (request.method === "OPTIONS")
         return new Response(null, { status: 204, headers });
       const path = new URL(request.url).pathname;
-      if (request.method === "GET" && path === "/today")
+      if (request.method === "GET" && path === "/today") {
+        const day = today();
         return send({
-          board: dailyBoard(),
-          scores: (await leaderboard(today())).slice(0, 5),
+          board: dailyBoard(day),
+          scores: (await leaderboard(day)).slice(0, 5),
         });
+      }
       if (path.startsWith("/admin")) {
         const verify = createTokenVerifier(
           createRemoteJWKSet(new URL(process.env.NEON_AUTH_JWKS_URL!)),
@@ -104,12 +106,13 @@ const gameFunction = {
             throw new Error("Please wait before starting another round.");
           const id = randomUUID(),
             day = today();
+          const scores = (await leaderboard(day, null, client)).slice(0, 5);
           await client.query(
             "INSERT INTO lab_game.runs(id,player,day) VALUES($1,$2,$3)",
             [id, data.player, day],
           );
           await client.query("COMMIT");
-          return send({ id, board: dailyBoard(day) });
+          return send({ id, board: dailyBoard(day), scores });
         } catch (error) {
           await client.query("ROLLBACK");
           throw error;

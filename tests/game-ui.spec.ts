@@ -1,3 +1,4 @@
+import { mockedServices } from "./fixtures/export-content";
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
 import { dailyBoard, power, rotate, type Board } from "../game/model";
@@ -201,17 +202,14 @@ for (const eligible of [true, false])
   test(`winning locks the board and nickname eligibility is ${eligible}`, async ({
     page,
   }, info) => {
+    test.skip(!mockedServices, "Run the fixture export to exercise ranked scores.");
     const board = dailyBoard("2026-11-01");
     if (!eligible) await page.setViewportSize({ width: 320, height: 740 });
     await page.clock.setFixedTime(new Date("2026-11-01T04:00:00Z"));
     await page.route("**/today", (route) =>
       route.fulfill({ json: { board, scores: [] } }),
     );
-    let ranked = false;
-    await page.route("**/start", (route) => {
-      ranked = true;
-      return route.fulfill({ json: { id: "test-round", board } });
-    });
+    await page.route("**/start", route => route.fulfill({ json: { id: "test-round", board, scores: [] } }));
     let finishAttempts = 0;
     await page.route("**/finish", (route) =>
       eligible && finishAttempts++ === 0
@@ -237,7 +235,9 @@ for (const eligible of [true, false])
       name: "Light the Lab",
       exact: true,
     });
+    const started = page.waitForResponse("**/_test/game/start");
     await game.getByRole("button", { name: "Start puzzle" }).click();
+    expect((await started).ok()).toBe(true);
     const tiles = game.locator("button[data-powered]");
     const solution = solutionFor(board);
     const masks = [...board.tiles];
@@ -256,19 +256,17 @@ for (const eligible of [true, false])
       game.getByRole("heading", { name: "Lamp lit!", exact: true }),
     ).toBeFocused();
     for (const tile of await tiles.all()) await expect(tile).toBeDisabled();
-    if (!ranked)
-      await expect(game.getByText(/unranked practice/i)).toBeVisible();
-    if (eligible && ranked)
+    if (eligible)
       await game.getByRole("button", { name: "Retry verification" }).click();
     const nickname = game.getByRole("textbox", { name: "Nickname" });
-    await expect(nickname).toHaveCount(eligible && ranked ? 1 : 0);
+    await expect(nickname).toHaveCount(eligible ? 1 : 0);
     await expect(game.getByText(/Lamp lit!/i)).toHaveCount(1);
     const result = game.getByRole("region", { name: "Lamp lit!" });
     await expect(result).toContainText(new RegExp(`${solution.length} rotations`));
-    if (ranked) await expect(result).toContainText("12 seconds");
+    await expect(result).toContainText("12 seconds");
     if (!eligible)
       await expect(result.getByRole("button", { name: "Play again" })).toBeInViewport({ ratio: 1 });
-    if (eligible && ranked) {
+    if (eligible) {
       const player = page.locator("[data-x][data-y]");
       const position = () => player.evaluate(el => [el.getAttribute("data-x"), el.getAttribute("data-y")]);
       const beforeTyping = await position();
@@ -295,11 +293,11 @@ for (const eligible of [true, false])
     await page.setViewportSize({ width: 320, height: 740 });
     await game.getByRole("tab", { name: "Top 5", exact: true }).click();
     await expect(
-      game.getByRole("heading", { name: "Today’s Top 5" }),
+      game.getByRole("heading", { name: "Top 5", exact: true }),
     ).toBeVisible();
     await game.getByRole("tab", { name: "Game", exact: true }).click();
     await expect(tiles.first()).toBeDisabled();
-    if (eligible && ranked) {
+    if (eligible) {
       await expect(nickname).toHaveValue("Test");
       await page.route("**/submit", (route) =>
         route.fulfill({
@@ -340,6 +338,50 @@ for (const eligible of [true, false])
     }
   });
 
+test("practice excludes a failed start wait and replay refreshes scores after Taipei midnight", async ({ page }) => {
+  test.skip(!mockedServices, "Run the fixture export to exercise the service fallback.");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.clock.setFixedTime(new Date("2026-11-01T15:59:58Z"));
+  const first = dailyBoard("2026-11-01");
+  const second = dailyBoard("2026-11-02");
+  const score = (nickname: string) => [{ id: nickname, nickname, moves: 9, seconds: 5, rank: 1 }];
+  await page.route("**/_test/game/today", route => route.fulfill({ json: { board: first, scores: score("Before midnight") } }));
+  let startCount = 0;
+  await page.route("**/_test/game/start", async route => {
+    if (++startCount === 1) {
+      await page.evaluate(() => Object.defineProperty(performance, "now", { configurable: true, value: () => 11_000 }));
+      return route.fulfill({ status: 503, json: { error: "Fixture service unavailable" } });
+    }
+    return route.fulfill({ json: { id: "next-round", board: second, scores: score("After midnight") } });
+  });
+  await page.addInitScript(() => {
+    sessionStorage.setItem("ivector-position-v1", JSON.stringify({ version: 1, x: 216, y: 44, facing: "up" }));
+    Object.defineProperty(performance, "now", { configurable: true, value: () => 1_000 });
+  });
+  await page.goto("/virtual-lab/");
+  const book = page.getByRole("button", { name: "Open Light the Lab", exact: true });
+  await book.click();
+  const game = page.getByRole("dialog", { name: "Light the Lab", exact: true });
+  await expect(game.getByText("Before midnight", { exact: true })).toBeVisible();
+  await game.getByRole("button", { name: "Start puzzle" }).click();
+  await expect(game.getByText(/Unranked practice/)).toBeVisible();
+  const tiles = game.locator("button[data-powered]");
+  await expect(tiles.first()).toBeEnabled();
+  await page.evaluate(() => Object.defineProperty(performance, "now", { configurable: true, value: () => 13_000 }));
+  for (const index of solutionFor(first)) await tiles.nth(index).click();
+  await expect(game.getByRole("region", { name: "Lamp lit!" })).toContainText(/2\s*seconds/);
+  await expect(game.getByRole("textbox", { name: "Nickname" })).toHaveCount(0);
+  await page.clock.setFixedTime(new Date("2026-11-01T16:00:02Z"));
+  await page.keyboard.press("Escape");
+  await book.click();
+  await expect(game.locator("header time")).toHaveAttribute("datetime", first.day);
+  await expect(game.getByText("Before midnight", { exact: true })).toBeVisible();
+  await game.getByRole("button", { name: "Play again" }).click();
+  await expect(game.locator("header time")).toHaveAttribute("datetime", second.day);
+  await expect(game.getByText("After midnight", { exact: true })).toBeVisible();
+  await expect(game.getByText("Before midnight", { exact: true })).toHaveCount(0);
+});
+
 test("workbench fits responsive widths with the score panel on the right", async ({
   page,
 }, info) => {
@@ -376,12 +418,12 @@ test("workbench fits responsive widths with the score panel on the right", async
         const scores = (await game.locator("#panel-scores").boundingBox())!;
         expect(scores.x).toBeGreaterThan(boardRight.x + boardRight.width);
         await expect(
-          game.getByRole("heading", { name: "Today’s Top 5" }),
+          game.getByRole("heading", { name: "Top 5", exact: true }),
         ).toBeVisible();
       } else {
         await game.getByRole("tab", { name: "Top 5", exact: true }).click();
         await expect(
-          game.getByRole("heading", { name: "Today’s Top 5" }),
+          game.getByRole("heading", { name: "Top 5", exact: true }),
         ).toBeVisible();
         await page.keyboard.press("ArrowLeft");
         await expect(

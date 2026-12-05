@@ -54,6 +54,7 @@ export default function LightTheLab({
   const [started, setStarted] = useState(false);
   const [won, setWon] = useState(false);
   const [run, setRun] = useState("");
+  const [practice, setPractice] = useState(false);
   const [nickname, setNickname] = useState("");
   const [scores, setScores] = useState<Score[] | null>(null);
   const [message, setMessage] = useState("");
@@ -165,20 +166,25 @@ export default function LightTheLab({
     }
   }
   useImperativeHandle(ref, () => ({ open }));
-  async function start(timestamp: number) {
+  async function start() {
     setPowerPulse([]);
     setPending("start");
     setMessage("");
     setRun("");
-    let next = dailyBoard();
+    let next: Board;
     try {
       if (!player.current)
         throw new Error("Browser storage unavailable. Unranked practice.");
       const result = await request("/start", { player: player.current });
       next = result.board;
       setRun(result.id);
+      setPractice(false);
+      setScores(current => result.scores ?? (board.day === next.day ? current : null));
     } catch (error) {
-      setMessage((error as Error).message);
+      next = dailyBoard();
+      setPractice(true);
+      if (board.day !== next.day) setScores(null);
+      if (endpoint && player.current) setMessage((error as Error).message);
     }
     setBoard(next);
     setTiles(next.tiles);
@@ -190,10 +196,10 @@ export default function LightTheLab({
     changePanel("game");
     setStarted(true);
     setSeconds(0);
-    startTime.current = timestamp;
+    startTime.current = performance.now();
     setPending(null);
   }
-  function turn(index: number, timestamp: number) {
+  function turn(index: number) {
     if (!started || finished.current || busy) return;
     if (moves.length >= 512) {
       setMessage("Rotation limit reached. Start a new puzzle.");
@@ -212,7 +218,7 @@ export default function LightTheLab({
     if (result.won) {
       finished.current = true;
       setWon(true);
-      setSeconds(Math.floor((timestamp - startTime.current) / 1000));
+      setSeconds(Math.floor((performance.now() - startTime.current) / 1000));
       if (run) void verify(history);
     }
   }
@@ -314,6 +320,7 @@ export default function LightTheLab({
             <p className={styles.date}>
               Daily puzzle <span aria-hidden="true">·</span>{" "}
               <time dateTime={board.day}>{dateLabel}</time>
+              {practice && " · Unranked practice"}
             </p>
           </div>
           <GameClose onClick={close} />
@@ -380,7 +387,7 @@ export default function LightTheLab({
                     className={started ? "button button-secondary" : "button"}
                     type="button"
                     disabled={busy}
-                    onClick={(event) => void start(event.timeStamp)}
+                    onClick={() => void start()}
                   >
                     {pending === "start"
                       ? "Starting…"
@@ -422,7 +429,7 @@ export default function LightTheLab({
                     }}
                   >
                     <p>
-                      You placed <strong>#{eligibility.rank}</strong> today.
+                      You placed <strong>#{eligibility.rank}</strong> for this puzzle.
                       Enter a nickname to post your score.
                     </p>
                     <label htmlFor="score-nickname">Nickname</label>
@@ -446,7 +453,7 @@ export default function LightTheLab({
                     ? "Verifying result…"
                     : message ||
                       (eligibility && !eligibility.eligible && postedId !== run
-                        ? "This round didn’t place in today’s Top 5."
+                        ? "This round didn’t place in the Top 5."
                         : "")}
                 </p>
                 <div className={styles.resultActions}>
@@ -464,7 +471,7 @@ export default function LightTheLab({
                     type="button"
                     className="button button-secondary"
                     disabled={busy}
-                    onClick={(event) => void start(event.timeStamp)}
+                    onClick={() => void start()}
                   >
                     {pending === "start" ? "Starting…" : "Play again"}
                   </button>
@@ -493,7 +500,7 @@ export default function LightTheLab({
                 <path fill="var(--trophy-light)" d="M6 4h2v5H6zM8 4h5v2H8z" />
               </svg>
               <h3 id="top-five" tabIndex={-1}>
-                Today’s Top 5
+                Top 5
               </h3>
             </header>
             <table aria-labelledby="top-five">
