@@ -8,8 +8,5 @@
 @keyframes settle { from { transform: translateY(-2px); } to { transform: none; } }
 @keyframes warm { from { fill: #ddc7af; } to { fill: #edc987; } }
 @keyframes draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-button.copy { inline-size: 5rem; padding-inline: 0.25rem; gap: 0.25rem; }
-.copyError { grid-column: 1 / -1; font-size: 0.8125rem; }
-.copyAnnouncement { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (max-width: 479px) { .accent { width: 80px; height: 60px; } }
 @media (prefers-reduced-motion: reduce) { .accent .detail { animation: none !important; } }

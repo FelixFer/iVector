@@ -1,7 +1,6 @@
 .grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  align-items: start;
   gap: clamp(0.85rem, 2.5vw, 1.5rem);
   padding: 0;
   margin: 0;
@@ -14,28 +13,55 @@
 
 .card {
   container-type: inline-size;
-  display: grid;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
   gap: 1.1rem;
   padding: clamp(0.9rem, 2.5vw, 1.6rem);
-  border: 1px solid var(--color-border);
-  background: var(--color-paper);
+  background: var(--card-edge, transparent);
   overflow-wrap: anywhere;
+}
+
+.card::before, .professor::after {
+  position: absolute;
+  z-index: -1;
+  content: "";
+  pointer-events: none;
+  transform: var(--card-lift, none);
+}
+
+.card::before {
+  inset: 0;
+  border: 1px solid var(--card-border, var(--color-border));
+  background: var(--card-paper, var(--color-paper));
   transition: background-color var(--motion-color-duration) ease-out,
-    border-color var(--motion-color-duration) ease-out;
+    border-color var(--motion-color-duration) ease-out,
+    transform var(--card-lift-duration, 0ms) steps(2, start);
+}
+
+.professor::after {
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  width: 4px;
+  height: 32px;
+  background: color-mix(in srgb, var(--color-peach) 30%, #bd977a);
+  clip-path: polygon(0 0, 100% 0, 100% 28px, 50% 28px, 50% 100%, 0 100%);
+  transition: transform var(--card-lift-duration, 0ms) steps(2, start);
 }
 
 .identity {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   grid-template-areas: "portrait names";
-  align-items: center;
+  align-items: start;
   gap: 0.55rem clamp(0.85rem, 2vw, 1.25rem);
 }
 .identity:has(.meta) {
   grid-template-areas: "portrait names" "portrait meta";
+  grid-template-rows: max-content 1fr;
 }
-.names { grid-area: names; }
-.identity:has(.meta) .names { align-self: end; }
+.names { grid-area: names; padding-block-start: 0.25rem; }
 .names p {
   margin-block-start: 0.25rem;
   color: var(--color-muted);
@@ -56,7 +82,7 @@
   width: clamp(64px, 12vw, 88px);
   aspect-ratio: 1;
   background: var(--color-blue);
-  border: 1px solid var(--color-control-border);
+  border: 1px solid var(--corner-ink, var(--color-control-border));
   color: var(--color-link);
   font: 700 clamp(1.125rem, 3vw, 1.65rem) / 1 var(--font-display);
   text-align: center;
@@ -70,6 +96,11 @@
   height: 100%;
   object-fit: cover;
   background: var(--color-blue);
+}
+
+.professor .portrait {
+  background: var(--color-peach);
+  color: var(--color-text);
 }
 
 .portrait::before, .portrait::after {
@@ -98,8 +129,11 @@
 .meta dt { color: var(--color-muted); font-size: 0.75rem; }
 .meta dd { margin: 0; font-size: 0.875rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 @container (max-width: 20rem) {
-  .identity:has(.meta) { grid-template-areas: "portrait names" "meta meta"; row-gap: 1rem; }
-  .identity:has(.meta) .names { align-self: center; }
+  .identity:has(.meta) {
+    grid-template-areas: "portrait names" "meta meta";
+    grid-template-rows: auto auto;
+    row-gap: 1rem;
+  }
 }
 .details h4 { margin: 0 0 0.35rem; font-size: 0.8125rem; color: var(--color-muted); }
 .skills {
@@ -116,21 +150,34 @@
   background: var(--color-surface);
   font-size: 0.8125rem;
 }
-.contacts { min-width: 0; padding-block-start: 0.5rem; border-block-start: 1px solid var(--color-border); }
-.contact { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 0.5rem; }
-.contact a { justify-self: start; }
-.card:has(a, button):focus-within, .card:target {
+.contacts {
+  min-width: 0;
+  margin-block-start: auto;
+  padding-block-start: 0.5rem;
+  border-block-start: 1px solid var(--color-border);
+}
+
+.card:is(:focus-within, :target, :has(a[href]:active)) {
   --corner-ink: var(--color-link);
-  background: var(--color-green);
-  border-color: var(--color-control-border);
+  --card-paper: var(--color-green);
+  --card-border: var(--color-link);
 }
 .card:focus-visible { outline: 2px solid var(--color-link); }
-.card:focus-within .portrait { border-color: var(--color-link); }
+.card a:active { text-decoration-thickness: 2px; }
+.card:has(a[href]:active)::before { transition-duration: 0ms; }
+
 @media (hover: hover) and (pointer: fine) {
-  .card:has(a, button):hover {
+  .card:has(a[href]):hover {
     --corner-ink: var(--color-link);
-    background: var(--color-green);
-    border-color: var(--color-control-border);
+    --card-paper: var(--color-green);
+    --card-border: var(--color-link);
   }
-  .card:has(a, button):hover .portrait { border-color: var(--color-link); }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  html[data-motion-paused="false"] .card:has(a[href]) {
+    --card-lift-duration: 160ms;
+    --card-edge: var(--color-control-border);
+  }
+  html[data-motion-paused="false"] .card:has(a[href]):hover { --card-lift: translate(-2px, -4px); }
 }

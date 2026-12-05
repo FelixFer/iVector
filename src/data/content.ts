@@ -1,4 +1,5 @@
 import { approved } from "./approved-content.ts";
+import type { StudentStatus } from "./member-roles.ts";
 
 export type Resource = {
   label: string;
@@ -37,6 +38,7 @@ export type Person = {
   name: string;
   alternateName?: string;
   role: string;
+  status?: StudentStatus;
   studentId?: string;
   email?: string;
   nationality?: string;

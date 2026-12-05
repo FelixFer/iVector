@@ -1,5 +1,7 @@
 import * as local from "../src/data/content.ts";
 import { validateRecords } from "../src/data/records.ts";
+import { hasPhotoApproval, requiredFieldErrors } from "./required-fields.ts";
+import { memberRole, professorId, studentStatuses, type StudentStatus } from "../src/data/member-roles.ts";
 
 export const kinds = ["home", "about", "researchArea", "project", "person", "publication"] as const;
 export type CmsKind = (typeof kinds)[number];
@@ -7,10 +9,11 @@ export type CmsFields = {
   text?: string; introduction?: string; vision?: string; mission?: string; philosophy?: string;
   title?: string; description?: string; category?: string; subtitle?: string; year?: number;
   name?: string; alternateName?: string; role?: string; studentId?: string; email?: string; nationality?: string;
+  status?: StudentStatus;
   initials?: string; interests?: string; profileUrl?: string; authors?: string[]; venue?: string;
   skills?: string[]; websiteUrl?: string;
   paperUrl?: string; codeUrl?: string; demoUrl?: string; links?: local.Resource[]; relatedIds?: string[];
-  photoId?: string; photoAlt?: string; photoSource?: string; photoSourceUrl?: string; photoPermission?: string;
+  photoId?: string; photoAlt?: string; photoApprovedId?: string; photoSource?: string; photoSourceUrl?: string; photoPermission?: string;
 };
 export type CmsEntry = {
   id: string; kind: CmsKind; order: number; publishedOrder: number | null; revision: number;
@@ -24,14 +27,14 @@ export function assetPublicPath(asset: CmsAsset): `/cms-assets/${string}.webp` {
   return `/cms-assets/${asset.sha256}.webp`;
 }
 
-const photoFields = ["photoId", "photoAlt", "photoSource", "photoSourceUrl", "photoPermission"];
+const photoFields = ["photoId", "photoAlt", "photoApprovedId", "photoSource", "photoSourceUrl", "photoPermission"];
 const common = ["title", "description", "category", "relatedIds"];
 const allowed: Record<CmsKind, readonly string[]> = {
   home: ["text"],
   about: ["introduction", "vision", "mission", "philosophy", ...photoFields],
   researchArea: common,
   project: [...common, "subtitle", "year", "paperUrl", "codeUrl", "demoUrl", "links"],
-  person: ["name", "alternateName", "role", "studentId", "email", "nationality", "initials", "interests", "skills", "websiteUrl", "profileUrl", "links", "relatedIds", ...photoFields],
+  person: ["name", "alternateName", "role", "status", "studentId", "email", "nationality", "initials", "interests", "skills", "websiteUrl", "profileUrl", "links", "relatedIds", ...photoFields],
   publication: ["title", "authors", "venue", "year", "paperUrl", "relatedIds"],
 };
 
@@ -59,7 +62,10 @@ export function validateDraft(kind: CmsKind, input: unknown): CmsFields {
   for (const [key, value] of Object.entries(input)) {
     if (!allowed[kind].includes(key)) throw new Error(`Unsupported field: ${key}.`);
     if (value === undefined || value === "") continue;
-    if (key === "year") {
+    if (key === "status") {
+      if (typeof value !== "string" || !Object.hasOwn(studentStatuses, value)) throw new Error("Choose a valid student status.");
+      output[key] = value;
+    } else if (key === "year") {
       if (!Number.isInteger(value) || Number(value) < 1900 || Number(value) > new Date().getFullYear() + 1) throw new Error("Invalid year.");
       output[key] = value;
     } else if (key === "relatedIds") {
@@ -97,6 +103,33 @@ export function profileDraftExamples(id: string) {
   };
 }
 
+export function cleanMemberDraft(id: string, fields: CmsFields): CmsFields {
+  const examples = profileDraftExamples(id);
+  const draft = { ...fields };
+  if (draft.interests === examples.interests) delete draft.interests;
+  if (draft.websiteUrl === examples.websiteUrl) delete draft.websiteUrl;
+  if (draft.skills?.includes(examples.skills[0])) {
+    draft.skills = draft.skills.filter(skill => skill !== examples.skills[0]);
+    if (!draft.skills.length) delete draft.skills;
+  }
+  if (draft.links?.some(link => link.label === examples.links[0].label && link.href === examples.links[0].href)) {
+    draft.links = draft.links.filter(link => link.label !== examples.links[0].label || link.href !== examples.links[0].href);
+    if (!draft.links.length) delete draft.links;
+  }
+  return draft;
+}
+
+export function validateMemberRole(id: string, fields: CmsFields) {
+  const role = memberRole(fields.role);
+  if (fields.role && !role) throw new Error("Choose a valid member role.");
+  if (id === professorId) {
+    if (role !== "Professor" || fields.status) throw new Error("The professor’s role is locked.");
+  } else if (role === "Professor") {
+    throw new Error("Professor is reserved for the existing professor profile.");
+  }
+  return role;
+}
+
 class DraftExampleError extends Error {}
 
 function checkDraftExamples(kind: CmsKind, fields: CmsFields): void {
@@ -112,17 +145,12 @@ function checkDraftExamples(kind: CmsKind, fields: CmsFields): void {
   }
 }
 
-export function validatePublish(entry: Pick<CmsEntry, "kind" | "draft" | "sourceNote">): void {
+export function validatePublish(entry: Pick<CmsEntry, "kind" | "draft"> & { id?: string; sourceNote?: string }): void {
   const f = validateDraft(entry.kind, entry.draft);
-  text(entry.sourceNote, "Verified source note", true);
-  const required: Record<CmsKind, (keyof CmsFields)[]> = {
-    home: ["text"], about: ["introduction"], researchArea: ["title", "description"],
-    project: ["title", "description"], person: ["name", "role"], publication: ["title", "venue"],
-  };
-  for (const key of required[entry.kind]) text(f[key], key, true);
+  const [error] = Object.values(requiredFieldErrors(entry.kind, f));
+  if (error) throw new Error(error);
   checkDraftExamples(entry.kind, f);
-  if (entry.kind === "publication" && (!f.year || !f.authors?.length)) throw new Error("Publication year and ordered authors are required.");
-  if (f.photoId) for (const key of ["photoAlt", "photoSource", "photoPermission"] as const) text(f[key], key, true);
+  if (entry.kind === "person" && entry.id !== undefined) validateMemberRole(entry.id, f);
 }
 
 // Fail closed on cold start if a template value ever passes the live publication validator.
@@ -147,7 +175,7 @@ export function decodePublished(entries: PublishedEntry[], assets: CmsAsset[]): 
     if (!f.photoId) return undefined;
     const asset = assetMap.get(f.photoId);
     if (!asset || asset.mime !== "image/webp" || !/^[a-f0-9]{64}$/.test(asset.sha256) || !Number.isInteger(asset.width) || !Number.isInteger(asset.height) || asset.width <= 0 || asset.height <= 0 || asset.width > 4096 || asset.height > 4096) throw new Error("Missing or invalid published image.");
-    text(f.photoSource, "Image source", true); text(f.photoPermission, "Image permission", true);
+    if (!hasPhotoApproval(f)) throw new Error("Confirm permission to publish this image.");
     return { src: assetPublicPath(asset), alt: text(f.photoAlt, "Image alt text", true)!, width: asset.width, height: asset.height };
   };
   let homeIntroduction: Snapshot["homeIntroduction"] | undefined;
@@ -167,8 +195,10 @@ export function decodePublished(entries: PublishedEntry[], assets: CmsAsset[]): 
       if (entry.id !== "about" || about) throw new Error("Invalid About singleton.");
       about = { introduction: required("introduction"), vision: f.vision, mission: f.mission, philosophy: f.philosophy, environmentPhoto: photo(f) };
     } else if (entry.kind === "person") {
+      required("role");
       people.push({
-        id: entry.id, relatedIds: f.relatedIds, name: required("name"), role: required("role"),
+        id: entry.id, relatedIds: f.relatedIds, name: required("name"), role: validateMemberRole(entry.id, f)!,
+        status: f.status,
         alternateName: f.alternateName, studentId: f.studentId, email: f.email, nationality: f.nationality, initials: f.initials,
         interests: f.interests, skills: f.skills, websiteUrl: f.websiteUrl ? url(f.websiteUrl) : undefined, links: f.links,
         profile: f.profileUrl ? { label: "Official profile", href: url(f.profileUrl) } : undefined,

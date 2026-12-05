@@ -20,6 +20,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <head><script dangerouslySetInnerHTML={{ __html: themeInit }} /></head>
       <body>
         <a className="skip-link" href="#main">Skip to content</a>
+        <span id="external-link-description" hidden>Opens in a new tab</span>
         <MotionProvider><AtmosphereProvider>{children}</AtmosphereProvider></MotionProvider>
       </body>
     </html>

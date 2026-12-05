@@ -27,7 +27,7 @@ try {
       else if (/\.(?:html|js|json|txt|map)$/.test(entry.name)) {
         const text = await readFile(path, 'utf8');
         assert.ok(!privateValues.some(value => text.includes(value)), 'Private configuration found in export');
-        if (/\.(?:html|json)$/.test(entry.name)) assert.ok(!/"(?:sourceNote|photoPermission|photoSource|draft)"\s*:/.test(text), 'Private CMS fields found in export');
+        if (/\.(?:html|json|txt)$/.test(entry.name)) assert.ok(!/"(?:sourceNote|photoApprovedId|photoPermission|photoSource|photoSourceUrl|draft)"\s*:/.test(text), 'Private CMS fields found in export');
       }
     }
   }

@@ -6,7 +6,8 @@ export const approved = {
   "about": {
     "introduction": "Based in Hualien, Taiwan, iVector Lab is part of National Dong Hwa University’s Department of Computer Science and Information Engineering.",
     "vision": "Vision here",
-    "mission": "Mision here"
+    "mission": "Mision here",
+    "philosophy": "Research approach"
   },
   "researchAreas": [
     {
@@ -22,29 +23,21 @@ export const approved = {
   ],
   "projects": [
     {
-      "id": "2",
+      "id": "1ce03490-7eaa-4a93-9c32-e30ec0d5aa19",
       "relatedIds": [
-        "611421316",
-        "611521212"
+        "1"
       ],
-      "title": "Project 1",
-      "description": "project 12345",
-      "category": "project",
-      "subtitle": "subtitle",
+      "title": "project ZX",
+      "description": "this is the first project",
       "year": 2026,
-      "links": [
-        {
-          "label": "Paper",
-          "href": "https://www.google.com/"
-        }
-      ]
+      "links": []
     }
   ],
   "people": [
     {
       "id": "yu-chieh-ho",
       "name": "Yu-Chieh Ho",
-      "role": "Assistant Professor",
+      "role": "Professor",
       "initials": "YH",
       "profile": {
         "label": "Official profile",
@@ -54,16 +47,31 @@ export const approved = {
     {
       "id": "611521418",
       "name": "Felix Ferdinand",
-      "role": "Master’s Students",
+      "role": "Master’s Student",
+      "alternateName": "余清江",
       "studentId": "611521418",
       "email": "611521418@gms.ndhu.edu.tw",
       "nationality": "Indonesia",
-      "initials": "FF"
+      "initials": "FF",
+      "skills": [
+        "Coding"
+      ],
+      "websiteUrl": "https://felixferdinand.vercel.app/",
+      "links": [
+        {
+          "label": "Instagram",
+          "href": "https://www.instagram.com/felferdinand/"
+        }
+      ],
+      "profile": {
+        "label": "Official profile",
+        "href": "https://www.linkedin.com/in/felix-frdnnd/"
+      }
     },
     {
       "id": "611521207",
       "name": "李彥龍",
-      "role": "Master’s Students",
+      "role": "Master’s Student",
       "studentId": "611521207",
       "email": "611521207@gms.ndhu.edu.tw",
       "nationality": "Taiwan",
@@ -72,7 +80,7 @@ export const approved = {
     {
       "id": "611521212",
       "name": "邱柏誠",
-      "role": "Master’s Students",
+      "role": "Master’s Student",
       "studentId": "611521212",
       "email": "611521212@gms.ndhu.edu.tw",
       "nationality": "Taiwan",
@@ -81,7 +89,7 @@ export const approved = {
     {
       "id": "611421316",
       "name": "Vo Cong Vinh",
-      "role": "Master’s Students",
+      "role": "Master’s Student",
       "studentId": "611421316",
       "email": "611421316@gms.ndhu.edu.tw",
       "nationality": "Vietnam",

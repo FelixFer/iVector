@@ -5,13 +5,13 @@ import type { CmsEntry } from "./model.ts";
 const homeIntroduction: { text: string } = { text: "iVector Lab is based in the Department of Computer Science and Information Engineering at National Dong Hwa University." };
 const about = { introduction: "Based in Hualien, Taiwan, iVector Lab is part of National Dong Hwa University’s Department of Computer Science and Information Engineering." };
 const people: readonly Person[] = [
-  { id: "yu-chieh-ho", name: "Yu-Chieh Ho", role: "Assistant Professor", profile: { label: "Official profile", href: "https://sys.ndhu.edu.tw/RD/TeacherTreasury/tlist.aspx?tcher=13763" }, initials: "YH" },
+  { id: "yu-chieh-ho", name: "Yu-Chieh Ho", role: "Professor", profile: { label: "Official profile", href: "https://sys.ndhu.edu.tw/RD/TeacherTreasury/tlist.aspx?tcher=13763" }, initials: "YH" },
   ...[
     ["Felix Ferdinand", "611521418", "Indonesia", "FF"],
     ["李彥龍", "611521207", "Taiwan", "李"],
     ["邱柏誠", "611521212", "Taiwan", "邱"],
     ["Vo Cong Vinh", "611421316", "Vietnam", "VCV"],
-  ].map(([name, studentId, nationality, initials]) => ({ id: studentId, name, studentId, nationality, initials, email: studentId + "@gms.ndhu.edu.tw", role: "Master’s Students" })),
+  ].map(([name, studentId, nationality, initials]) => ({ id: studentId, name, studentId, nationality, initials, email: studentId + "@gms.ndhu.edu.tw", role: "Master’s Student" })),
 ];
 
 export const seedEntries: CmsEntry[] = [

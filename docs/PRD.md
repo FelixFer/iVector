@@ -125,7 +125,7 @@ News & Events must not appear in navigation, footer, homepage, or sitemap.
 ### FR-07 — People
 - Group verified members by appropriate academic role.
 - Lead with the preferred public name and a portrait or initials. Include a distinct alternate name, student ID and nationality when supplied.
-- Follow with approved research interests, skills and related records. The contact footer supports email, copying the address, and distinct professional links. Sparse records show their available fields.
+- Follow with approved research interests, skills, an optional student status, and related records. The contact footer supports email and distinct professional links. Related member names appear as text. Sparse records show their available fields.
 
 ### FR-08 — Publications
 - Present publication title, authors, venue, year, and paper link when verified.

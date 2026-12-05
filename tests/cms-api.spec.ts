@@ -18,9 +18,9 @@ async function fixture() {
   let calls = 0;
   const repository: CmsRepository = {
     list: async () => { calls++; return { entries: [], assets: [] }; },
-    create: async input => ({ ...input, revision: 1, published: null, publishedOrder: null, updatedAt: new Date(0).toISOString() }),
+    create: async input => ({ ...input, sourceNote: input.sourceNote ?? "", revision: 1, published: null, publishedOrder: null, updatedAt: new Date(0).toISOString() }),
     update: async () => { throw new CmsError(409, "This record changed in another window."); },
-    publish: async () => { throw new CmsError(422, "Verified source note is required."); },
+    publish: async () => { throw new CmsError(422, "Title is required."); },
     unpublish: async () => { throw new CmsError(422, "Home and About must stay published."); },
     remove: async () => undefined,
     getAsset: async () => asset,
@@ -107,14 +107,16 @@ test("CMS converts validated raster bytes to WebP and rejects scripts or oversiz
 
 function fakePool(entries: CmsEntry[]) {
   const statements: string[] = [];
-  const query = async (sql: string) => {
+  const writes: { sql: string; params: unknown[] }[] = [];
+  const query = async (sql: string, params: unknown[] = []) => {
     statements.push(sql);
+    if (/^(UPDATE|DELETE|INSERT)/.test(sql)) writes.push({ sql, params });
     if (sql.includes("FROM cms.entries")) return { rows: structuredClone(entries) };
     if (sql.includes("FROM cms.assets")) return { rows: [] };
     return { rows: [] };
   };
   const client = { query, release: () => undefined } as unknown as PoolClient;
-  return { pool: { query, connect: async () => client } as unknown as Pool, statements };
+  return { pool: { query, connect: async () => client } as unknown as Pool, statements, writes };
 }
 const publishedSeeds = (): CmsEntry[] => seedEntries.map(value => ({ ...structuredClone(value), published: value.draft, publishedOrder: value.order }));
 
@@ -126,19 +128,63 @@ test("repository rejects stale edits, deleting published records, and referenced
   await expect(repository.remove("home", 1)).rejects.toMatchObject({ status: 422 });
   entries[2].published = null; entries[2].publishedOrder = null;
   entries[3].draft.relatedIds = [entries[2].id];
-  await expect(repository.remove(entries[2].id, 1)).rejects.toThrow("Remove references");
+  await expect(repository.remove(entries[2].id, 1)).rejects.toThrow("cannot be deleted");
   expect(f.statements.some(sql => /^(UPDATE|DELETE|INSERT)/.test(sql))).toBe(false);
   expect(f.statements.filter(sql => sql === "ROLLBACK")).toHaveLength(3);
 });
 
+test("saving requires marked fields and fresh permission for a replacement image", async () => {
+  const entries = publishedSeeds();
+  const { pool, writes } = fakePool(entries);
+  const repository = createRepository(pool);
+  const original = entries[1];
+  original.draft = { ...original.draft, photoId: "existing", photoAlt: "Image", photoSource: "Old credit", photoPermission: "Old permission" };
+  await expect(repository.create({ id: "new", kind: "project", order: 1, draft: { title: "New project" } })).rejects.toThrow("Description is required");
+  await expect(repository.update(original.id, {
+    ...original, draft: { ...original.draft, photoId: "replacement" },
+  })).rejects.toThrow("selected image");
+  expect(writes).toEqual([]);
+});
+
+test("only the existing professor may use the Professor role", async () => {
+  const entries = publishedSeeds();
+  const f = fakePool(entries), repository = createRepository(f.pool);
+  const professor = entries[2];
+  const student = entries[3];
+  await expect(repository.create({ ...student, draft: { role: "Assistant Professor" } })).rejects.toThrow("reserved");
+  await expect(repository.update(professor.id, { ...professor, draft: { role: "PhD Student" } })).rejects.toThrow("role is locked");
+  await expect(repository.unpublish(professor.id, 1)).rejects.toThrow("must stay published");
+  expect(f.writes).toEqual([]);
+});
+
+test("deleting a published student removes draft and published references before commit", async () => {
+  const entries = publishedSeeds();
+  const student = entries[3], reference = entries[4];
+  entries.push({
+    ...reference, id: "paper", kind: "publication",
+    draft: { title: "Draft paper", authors: [student.draft.name!], year: 2026, venue: "Venue", relatedIds: [student.id, reference.id] },
+    published: { title: "Paper", authors: [student.draft.name!], year: 2025, venue: "Venue", relatedIds: [student.id] },
+  });
+  const paper = entries.at(-1)!;
+  const f = fakePool(entries), repository = createRepository(f.pool);
+  await repository.remove(student.id, student.revision);
+  expect(f.writes).toEqual([
+    { sql: expect.stringContaining("revision=revision+1"), params: [{ ...paper.draft, relatedIds: [reference.id] }, { ...paper.published, relatedIds: [] }, paper.id] },
+    { sql: "DELETE FROM cms.entries WHERE id=$1", params: [student.id] },
+  ]);
+  expect(f.statements.at(-1)).toBe("COMMIT");
+  entries.splice(3, 1);
+  await expect(repository.update(paper.id, paper)).rejects.toThrow("related record no longer exists");
+});
+
 test("repository blocks publications with broken references and prevents dependent unpublishing", async () => {
   const entries = publishedSeeds();
-  entries[2].draft.relatedIds = ["missing"];
+  entries[3].draft.relatedIds = ["missing"];
   const f = fakePool(entries), repository = createRepository(f.pool);
-  await expect(repository.publish(entries[2].id, 1)).rejects.toThrow("Unknown related ID");
-  entries[2].draft.relatedIds = [];
-  entries[3].published = { ...entries[3].published, relatedIds: [entries[2].id] };
-  await expect(repository.unpublish(entries[2].id, 1)).rejects.toThrow("Unknown related ID");
+  await expect(repository.publish(entries[3].id, 1)).rejects.toThrow("Unknown related ID");
+  entries[3].draft.relatedIds = [];
+  entries[4].published = { ...entries[4].published, relatedIds: [entries[3].id] };
+  await expect(repository.unpublish(entries[3].id, 1)).rejects.toThrow("Unknown related ID");
   expect(f.statements.some(sql => /^UPDATE/.test(sql))).toBe(false);
   await expect(repository.create({ id: "home", kind: "person", order: 0, draft: {}, sourceNote: "" })).rejects.toThrow("reserved IDs");
 });

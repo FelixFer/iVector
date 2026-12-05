@@ -35,8 +35,8 @@ test("CMS validates fields at trust boundaries and requires verified publication
   expect(() => validateDraft("project", { codeUrl: "https://user:password@example.test" })).toThrow("credentials");
   expect(() => validateDraft("home", { unknown: "private" })).toThrow("Unsupported field");
   expect(() => validateDraft("publication", { year: 1.5 })).toThrow("year");
-  expect(() => validatePublish({ ...approved()[0], sourceNote: "" })).toThrow("Verified source");
-  expect(() => validatePublish({ ...approved()[0], draft: {} })).toThrow("text");
+  expect(() => validatePublish({ ...approved()[0], sourceNote: "" })).not.toThrow();
+  expect(() => validatePublish({ ...approved()[0], draft: {} })).toThrow("Introduction is required");
   const records = approved().map(e => ({ id: e.id, kind: e.kind, fields: e.published!, order: e.order }));
   expect(() => decodePublished([...records, records[0]], [])).toThrow("Duplicate");
 });
@@ -44,7 +44,7 @@ test("CMS validates fields at trust boundaries and requires verified publication
 test("staff can clear optional text and paste an author list with blank lines", () => {
   expect(validateDraft("person", { interests: " \n ", websiteUrl: "   ", email: " " })).toEqual({});
   expect(validateDraft("publication", { authors: [" Li ", "", " Wu", "Li", "  "] }).authors).toEqual(["Li", "Wu", "Li"]);
-  expect(() => validatePublish({ ...approved()[0], kind: "publication", draft: { title: "Test", venue: "Test", year: 2025, authors: ["  "] } })).toThrow("authors");
+  expect(() => validatePublish({ ...approved()[0], kind: "publication", draft: { title: "Test", venue: "Test", year: 2025, authors: ["  "] } })).toThrow("Enter at least one author");
   expect(() => validateDraft("publication", { authors: [null] })).toThrow("Author");
 });
 
@@ -75,6 +75,12 @@ test("published images accept owner provenance and become portable assets", () =
   expect(JSON.stringify(snapshot)).not.toContain("Owner permission");
   expect(validateSnapshot(JSON.parse(JSON.stringify(snapshot))).people[0].photo).toEqual(snapshot.people[0].photo);
   entries[2].published = { ...fields, photoPermission: "" };
+  expect(() => toPublishedSnapshot(entries, [asset])).toThrow("permission");
+  entries[2].published = { ...fields, photoSource: undefined, photoPermission: undefined, photoApprovedId: asset.id };
+  const withApproval = toPublishedSnapshot(entries, [asset]);
+  expect(withApproval.people[0].photo).toEqual(snapshot.people[0].photo);
+  expect(JSON.stringify(withApproval)).not.toContain("photoApprovedId");
+  entries[2].published.photoApprovedId = "previous-image-id";
   expect(() => toPublishedSnapshot(entries, [asset])).toThrow("permission");
 });
 

@@ -47,6 +47,6 @@ export function relatedRecords(snapshot: RecordSnapshot, id: string) {
     label,
     records: snapshot[key]
       .filter(record => record.id !== id && (source?.relatedIds?.includes(record.id) || record.relatedIds?.includes(id)))
-      .map(record => ({ id: record.id, label: "name" in record ? record.name : record.title, href: recordHref(kind, record.id) })),
+      .map(record => ({ id: record.id, label: "name" in record ? record.name : record.title, href: kind === "people" ? undefined : recordHref(kind, record.id) })),
   })).filter(group => group.records.length);
 }

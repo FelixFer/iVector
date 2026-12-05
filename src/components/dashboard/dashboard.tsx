@@ -2,13 +2,16 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CmsAsset, CmsEntry, CmsKind } from "../../../cms/model";
+import { professorId } from "@/data/member-roles";
 import GameScores from "./game-scores";
 import Editor, { entryLabel, sectionLabels } from "./editor";
+import { Feedback } from "./feedback";
 import styles from "./dashboard.module.css";
 
 const authUrl = process.env.NEXT_PUBLIC_CMS_AUTH_URL;
 const apiUrl = process.env.NEXT_PUBLIC_CMS_API_URL;
 const accountEmail = "611521418@gms.ndhu.edu.tw";
+type FeedbackLocation = "account" | "save" | "danger";
 type AuthClient = import("@neon/neon-js/auth").VanillaBetterAuthClient;
 let authPromise: Promise<AuthClient> | undefined;
 
@@ -24,7 +27,7 @@ function auth() {
 }
 
 function blankEntry(kind: CmsKind, order: number): CmsEntry {
-  return { id: kind === "home" || kind === "about" ? kind : "", kind, order, revision: 0, publishedOrder: null, draft: {}, published: null, sourceNote: "", updatedAt: "" };
+  return { id: kind === "home" || kind === "about" ? kind : crypto.randomUUID(), kind, order, revision: 0, publishedOrder: null, draft: {}, published: null, sourceNote: "", updatedAt: "" };
 }
 
 export default function Dashboard() {
@@ -45,6 +48,8 @@ export default function Dashboard() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [feedbackLocation, setFeedbackLocation] = useState<FeedbackLocation>("account");
+  const activeRequest = useRef(false);
   const mounted = useRef(true);
   const selectedOnce = useRef(false);
 
@@ -151,11 +156,14 @@ export default function Dashboard() {
     setValue(structuredClone(entry)); setEditingId(entry.id); setDirty(false);
   }
 
-  async function run(action: () => Promise<void>) {
+  async function run(action: () => Promise<void>, location: FeedbackLocation = "account") {
+    if (activeRequest.current) return;
+    activeRequest.current = true;
+    setFeedbackLocation(location);
     setBusy(true); setError(""); setMessage("");
     try { await action(); }
     catch (cause) { setError(cause instanceof Error ? cause.message : "The request failed. Try again."); }
-    finally { setBusy(false); }
+    finally { activeRequest.current = false; setBusy(false); }
   }
 
   async function signIn(event: React.FormEvent<HTMLFormElement>) {
@@ -174,41 +182,69 @@ export default function Dashboard() {
     await run(async () => {
       const result = await request<{ entry: CmsEntry }>(editingId ? `/entries/${encodeURIComponent(editingId)}` : "/entries", {
         method: editingId ? "PUT" : "POST",
-        body: JSON.stringify({ id: value.id, kind: value.kind, order: value.order, draft: value.draft, sourceNote: value.sourceNote, revision: value.revision }),
+        body: JSON.stringify({ id: value.id, kind: value.kind, order: value.order, draft: value.draft, revision: value.revision }),
       });
       accept(result.entry); setMessage("Draft saved. The published version is unchanged.");
-    });
+    }, "save");
   }
 
   async function act(action: "publish" | "unpublish" | "delete") {
-    if (!value || !editingId) return;
-    const prompt = action === "publish" ? "Publish this saved draft for the next website build?" : action === "unpublish" ? "Remove this record from the next website build?" : "Permanently delete this unpublished draft?";
+    if (!value || !editingId || activeRequest.current) return;
+    const student = value.kind === "person" && value.id !== professorId;
+    const prompt = action === "publish" ? "Publish this saved draft for the next website build?"
+      : action === "unpublish" ? "Remove this record from the next website build?"
+      : student ? `Permanently delete ${entryLabel(value)}? This also removes their related-member entries from drafts and published records.`
+      : "Permanently delete this unpublished draft?";
     if (!window.confirm(prompt)) return;
     await run(async () => {
       const result = await request<{ entry: CmsEntry }>(`/entries/${encodeURIComponent(editingId)}${action === "delete" ? "" : `/${action}`}`, { method: action === "delete" ? "DELETE" : "POST", body: JSON.stringify({ revision: value.revision }) });
       if (action === "delete") {
         const remaining = entries.filter(entry => entry.id !== editingId);
         setEntries(remaining); const next = remaining.find(entry => entry.kind === section) ?? null; setValue(next); setEditingId(next?.id ?? null); setDirty(false);
-        setMessage("Draft deleted.");
+        if (student) {
+          try {
+            const refreshed = await loadEntries();
+            const selected = refreshed.find(entry => entry.kind === section) ?? null;
+            setValue(selected); setEditingId(selected?.id ?? null);
+          } catch {
+            setEntries([]); setValue(null); setEditingId(null);
+            throw new Error("Member deleted. Reload the dashboard to see the updated records.");
+          }
+        }
+        setMessage(student ? "Member deleted. The website will update after its next build and deployment." : "Draft deleted.");
       } else { accept(result.entry); setMessage(action === "publish" ? "Published for the next website build. The current website has not changed." : "Unpublished for the next website build."); }
-    });
+    }, action === "publish" ? "save" : "danger");
+  }
+
+  function reload() {
+    if (!mayDiscard()) return;
+    void run(async () => {
+      const records = await loadEntries();
+      const record = records.find(entry => entry.id === editingId);
+      setValue(record ?? null);
+      setEditingId(record?.id ?? null);
+      setDirty(false);
+      setMessage(record ? "Saved draft reloaded." : "This record is no longer available.");
+    }, "save");
   }
 
   const getImageUrl = useCallback(async (id: string) => (await request<{ url: string }>(`/assets/${encodeURIComponent(id)}/url`)).url, [request]);
 
   async function upload(file: File) {
-    setBusy(true); setError("");
+    if (activeRequest.current) throw new Error("Wait for the current request before uploading.");
+    activeRequest.current = true;
+    setBusy(true); setError(""); setMessage("");
     try {
       const form = new FormData(); form.set("file", file);
       const result = await request<{ asset: CmsAsset }>("/assets", { method: "POST", body: form });
       setAssets(previous => [...previous.filter(asset => asset.id !== result.asset.id), result.asset]);
       return result.asset;
-    } finally { setBusy(false); }
+    } finally { activeRequest.current = false; setBusy(false); }
   }
 
+  const feedback = <Feedback error={error} message={message} />;
   return <>
-    {error && <p className={styles.status} role="alert">{error}</p>}
-    {message && <p className={styles.status} role="status">{message}</p>}
+    {(!authenticated || feedbackLocation === "account") && feedback}
     {checking ? <p role="status">Checking staff session…</p> : !authenticated ? <section className={styles.login} aria-labelledby="sign-in-heading">
       <h2 id="sign-in-heading">{resetToken ? "Set a new password" : "Staff sign-in"}</h2>
       {!configured && <p className={styles.status}>Staff sign-in is not connected yet. Complete Neon activation to enable editing.</p>}
@@ -255,7 +291,14 @@ export default function Dashboard() {
           }}><span>{entryLabel(entry)}</span><small>{entry.published ? "Published" : "Draft"}</small></button></li>)}</ul>
           {!entries.some(entry => entry.kind === section) && <p className={styles.hint}>No records in this section.</p>}
         </aside>
-        {value ? <Editor key={`${section}-${editingId ?? "new"}`} value={value} entries={entries} assets={assets} supportsAlternateName={supportsAlternateName} dirty={dirty} busy={busy} saved={editingId !== null} onChange={change} onSave={() => void save()} onAction={action => void act(action)} onUpload={upload} getImageUrl={getImageUrl} onReload={() => { if (mayDiscard()) void run(async () => { const records = await loadEntries(); const current = records.find(entry => entry.id === editingId); setValue(current ?? null); setEditingId(current?.id ?? null); setDirty(false); }); }} /> : <p className={styles.hint}>Select a record or add one to start editing.</p>}
+        {value ? <Editor key={`${section}-${editingId ?? "new"}`} value={value} entries={entries} assets={assets}
+          supportsAlternateName={supportsAlternateName} dirty={dirty} busy={busy} saved={editingId !== null}
+          saveFeedback={feedbackLocation === "save" ? feedback : null} dangerFeedback={feedbackLocation === "danger" ? feedback : null}
+          onChange={change} onSave={() => void save()} onAction={action => void act(action)} onUpload={upload}
+          getImageUrl={getImageUrl} onReload={reload} /> : <div>
+            {feedbackLocation !== "account" && feedback}
+            <p className={styles.hint}>Select a record or add one to start editing.</p>
+          </div>}
       </div>
       <GameScores token={async () => { const session = await (await auth()).getSession(); const token = session.data?.session?.token; if (!token) throw new Error("Sign in again."); return token; }} />
     </>}

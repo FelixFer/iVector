@@ -6,6 +6,8 @@ export function RelatedRecords({ content, id }: { content: RecordSnapshot; id: s
   if (!groups.length) return null;
   return <div className={styles.related}>{groups.map(({ label, records }) => <div key={label}>
     <p>{label}</p>
-    <ul>{records.map(record => <li key={record.id}><a href={record.href}>{record.label}</a></li>)}</ul>
+    <ul>{records.map(record => <li key={record.id} data-related-member={record.href ? undefined : ""}>
+      {record.href ? <a href={record.href}>{record.label}</a> : record.label}
+    </li>)}</ul>
   </div>)}</div>;
 }

@@ -56,6 +56,7 @@ export function verifyAcademicPages(pages, snapshot) {
     records.forEach((record, index) => {
       const row = rows[index];
       const groups = relatedRecords(snapshot, record.id);
+      const related = groups.flatMap(group => group.records);
       const resources = record.links ?? (record.paper ? [record.paper] : []);
       const meta = route === '/projects/' && record.category ? [record.category] : [];
       const fields = route === '/publications/' ? [record.authors.join(', '), record.venue] :
@@ -66,8 +67,10 @@ export function verifyAcademicPages(pages, snapshot) {
       equal(route, `${record.id} displayed year`, row.querySelector('time')?.text, record.year ? String(record.year) : undefined);
       equal(route, `${record.id} year`, row.querySelector('time')?.getAttribute('datetime'), record.year ? String(record.year) : undefined);
       equal(route, `${record.id} links`, linkValues(row.querySelectorAll('a')), [
-        ...expectedLinks(resources), ...groups.flatMap(group => expectedLinks(group.records)),
+        ...expectedLinks(resources), ...expectedLinks(related.filter(item => item.href)),
       ]);
+      equal(route, `${record.id} related members`, texts(row, '[data-related-member]'),
+        related.filter(item => !item.href).map(item => item.label));
     });
   }
   try { verifyMemberCards(pages.get('/people/'), snapshot); }

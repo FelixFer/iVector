@@ -143,9 +143,9 @@ First collect the Home focus sentence, research directions, and member identity.
 
 People profiles can show supplied interests, skills, a personal website, the official profile, and labeled social or professional links. Confirm each skill and destination with the member or content approver. Use specific link labels such as GitHub or Google Scholar. Omit unavailable details. When an approved portrait is absent or fails to load, the card uses an initials placeholder in the same frame.
 
-The Neon dashboard edits only the approved academic scope. Use a verified source note for each published record; do not fill empty directories with examples. Keep publication authors in supplied order and select only explicit approved relationships. A saved draft is private and does not replace its published version. Publishing prepares content for a later static build and deployment.
+The Neon dashboard edits only the approved academic scope. Verify academic information and links before publishing. Keep publication authors in supplied order and select only explicit approved relationships. A saved draft is private and leaves the published version intact. Publishing prepares content for a later static build and deployment.
 
-For People/About photographs, record descriptive provenance and permission, meaningful alt text, and an optional source URL. Owner-supplied photographs do not need a public source URL. Keep provenance and draft status inside the CMS; export only the public academic fields and referenced approved image files. Initial setup imports the already-approved Home/About and five people; future edits require the designated account's publication action.
+For People/About photographs, enter meaningful alt text and confirm ownership or permission in the editor. Historical provenance and image approval details stay private. The export includes public academic fields and referenced approved image files. The designated staff account publishes future edits.
 
 ## P0 member update
 
@@ -154,4 +154,4 @@ Identity-based Home/About copy and the official Yu-Chieh Ho faculty entry are se
 
 ## P2 academic relationships
 
-Optional relatedIds lists refer to stable IDs from Research, Projects, People, or Publications. Supply a relationship only with approved source material; linking a member does not replace or change the publication author list. One explicit edge produces links in both directions; no transitive or name-based connections. Unknown/self targets fail validation, and repeated references are deduplicated. Remove inbound references before deleting/unpublishing a linked record. IDs are durable because bookmarks depend on them. No relationships have been invented for current seed members.
+Optional relatedIds lists refer to stable IDs from Research, Projects, People, or Publications. Supply a relationship only with approved source material. It appears on both records, with member names shown as plain text. Only explicit relationships appear, and publication author lists are recorded separately. Unknown targets and self-references fail validation, and repeated references are deduplicated. Remove inbound references before unpublishing a linked record. Confirmed student deletion clears its structured relationships as part of the same operation. IDs are durable because bookmarks depend on them.

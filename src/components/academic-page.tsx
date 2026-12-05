@@ -20,7 +20,7 @@ export function ResourceLinks({ links }: { links?: readonly Resource[] }) {
   return (
     <ul className={styles.resources} aria-label="Resources">
       {links.map(({ href, label }) => (
-        <li key={href}><a href={href}>{label}</a></li>
+        <li key={href}><a href={href} target="_blank" rel="noopener noreferrer" aria-describedby="external-link-description">{label}</a></li>
       ))}
     </ul>
   );

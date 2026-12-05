@@ -4,7 +4,7 @@ export class CmsError extends Error {
   constructor(public readonly status: number, message: string) { super(message); }
 }
 
-export type EntryInput = { id: string; kind: CmsKind; order: number; draft: CmsFields; sourceNote: string; revision?: number };
+export type EntryInput = { id: string; kind: CmsKind; order: number; draft: CmsFields; sourceNote?: string; revision?: number };
 export type CmsRepository = {
   list(): Promise<{ entries: CmsEntry[]; assets: CmsAsset[] }>;
   create(input: EntryInput): Promise<CmsEntry>;

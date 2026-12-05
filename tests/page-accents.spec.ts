@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { exportContent } from "./fixtures/export-content";
+import { exportContent, mockedServices } from "./fixtures/export-content";
 
 test("accent finishes once and stays still after system preference changes", async ({ page }, testInfo) => {
   await page.goto("/research/");
@@ -28,30 +28,45 @@ test("academic accents stay decorative and still under reduced motion", async ({
   }
 });
 
-test("email copying reports success and failure while keeping mail links", async ({ page }) => {
+test("People cards keep email links without a copy control", async ({ page }) => {
   const email = exportContent.people.find(member => member.email)?.email;
   test.skip(!email, "The fixture export supplies a member email.");
-  await page.setViewportSize({ width: 320, height: 900 });
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (text: string) => { (window as unknown as { copied: string }).copied = text; } } });
-  });
-  await page.goto("/people/");
-  const copy = page.getByRole("button", { name: `Copy email ${email}`, exact: true });
-  const address = page.getByRole("link", { name: email, exact: true });
-  await copy.scrollIntoViewIfNeeded();
-  const before = (await copy.boundingBox())!;
-  const emailBox = (await address.boundingBox())!;
-  expect(before.height).toBeGreaterThanOrEqual(44);
-  expect(before.x).toBeGreaterThanOrEqual(emailBox.x + emailBox.width);
-  expect(Math.abs(before.y + before.height / 2 - emailBox.y - emailBox.height / 2)).toBeLessThan(1);
-  await copy.click();
-  await expect(copy).toHaveText("Copied");
-  await expect(page.getByRole("status").filter({ hasText: "Email copied." })).toHaveCount(1);
-  expect(await copy.boundingBox()).toEqual(before);
-  expect(await page.evaluate(() => (window as unknown as { copied: string }).copied)).toBe(email);
-  await expect(page.getByText("Copied", { exact: true })).toHaveCount(0);
-  await page.evaluate(() => { navigator.clipboard.writeText = async () => { throw new Error("denied"); }; });
-  await copy.click();
-  await expect(page.getByText("Select email to copy", { exact: true })).toBeVisible();
-  await expect(address).toHaveAttribute("href", `mailto:${email}`);
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/people/");
+    await expect(page.getByRole("link", { name: email, exact: true })).toHaveAttribute("href", "mailto:" + email);
+    await expect(page.getByRole("button", { name: /Copy email/ })).toHaveCount(0);
+  }
+});
+
+test("student statuses appear on cards and related names stay plain text", async ({ page }) => {
+  test.skip(!mockedServices, "The fixture export supplies both student statuses and a related member.");
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/people/");
+    await expect(page.locator("[data-record-group] h2")).toHaveText(["Professor", "PhD Students", "Master’s Students", "Undergraduate Students"]);
+    await expect(page.locator("#record-fixture-member")).toContainText("Active student");
+    await expect(page.locator("#record-fixture-graduate")).toContainText("Graduated");
+    await page.goto("/projects/");
+    await expect(page.getByText("Fixture member", { exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Fixture member", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Fixture research", exact: true })).toHaveAttribute("href", "/research/#record-fixture-area");
+  }
+});
+
+test("external resources open a new tab and academic links stay in the current tab", async ({ page, context }) => {
+  test.skip(!mockedServices, "The fixture export supplies external resources.");
+  await context.route("https://work.example.test/", route => route.fulfill({ body: "Fixture demo" }));
+  await page.goto("/projects/");
+  const external = page.getByRole("link", { name: "Demo", exact: true });
+  await expect(external).toHaveAccessibleDescription("Opens in a new tab");
+  await expect(external).toHaveAttribute("rel", "noopener noreferrer");
+  await external.focus();
+  const [popup] = await Promise.all([context.waitForEvent("page"), page.keyboard.press("Enter")]);
+  await expect(popup).toHaveURL("https://work.example.test/");
+  expect(await popup.evaluate(() => window.opener)).toBeNull();
+  await popup.close();
+  await expect(page).toHaveURL(/\/projects\/$/);
+  await page.getByRole("link", { name: "Fixture research", exact: true }).click();
+  await expect(page).toHaveURL(/\/research\/#record-fixture-area$/);
 });

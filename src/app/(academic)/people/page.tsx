@@ -1,13 +1,13 @@
 import { DirectoryFilters } from "@/components/directory-filters";
 import { RelatedRecords } from "@/components/related-records";
 import { recordAnchor } from "@/data/records";
-import { CopyEmail } from "@/components/page-accent";
 import type { Metadata } from "next";
 import { MemberPortrait } from "@/components/member-portrait";
 import { AcademicPage, EmptyDirectory, ResourceLinks } from "@/components/academic-page";
 import styles from "@/components/academic-page.module.css";
 import { loadContent } from "@/data/load-content";
-import { memberAlternateName, memberResources, type Person } from "@/data/content";
+import { memberAlternateName, memberResources } from "@/data/content";
+import { memberGroups, memberRole, roleHeadings, studentStatuses } from "@/data/member-roles";
 import cards from "./people.module.css";
 
 export const metadata: Metadata = {
@@ -18,37 +18,33 @@ export const metadata: Metadata = {
 export default async function PeoplePage() {
   const content = await loadContent();
   const { people } = content;
-  const groups = new Map<string, Person[]>();
-  for (const person of people) {
-    const group = groups.get(person.role);
-    if (group) group.push(person);
-    else groups.set(person.role, [person]);
-  }
+  const groups = memberGroups(people);
 
   return (
     <AcademicPage accent="People" title="People">
-      <DirectoryFilters records={people.map(record => ({ id: record.id, role: record.role }))} facets={["role"]} memberCount>
-      {people.length ? Array.from(groups, ([role, members]) => (
+      <DirectoryFilters records={people.map(record => ({ id: record.id, role: memberRole(record.role) }))} facets={["role"]} memberCount>
+      {groups.length ? groups.map(([role, members]) => (
         <section key={role} data-record-group>
-          <h2>{role}</h2>
+          <h2>{roleHeadings[role]}</h2>
           <ul className={cards.grid} role="list">
             {members.map(person => {
-              const { id, name, alternateName, interests, skills, photo, studentId, email, nationality, initials } = person;
+              const { id, name, alternateName, interests, skills, photo, studentId, email, nationality, initials, status } = person;
               const alternate = memberAlternateName(name, alternateName);
               const [mailbox, domain] = email?.split("@") ?? [];
               const uniqueLinks = memberResources(person);
 
               return (
-                <li key={id} id={recordAnchor(id)} data-record tabIndex={-1} className={cards.card}>
+                <li key={id} id={recordAnchor(id)} data-record tabIndex={-1} className={role === "Professor" ? `${cards.card} ${cards.professor}` : cards.card}>
                   <div className={cards.identity}>
                     <MemberPortrait photo={photo} initials={initials || Array.from(name)[0]} className={cards.portrait} />
                     <div className={cards.names}>
                       <h3 dir="auto">{name}</h3>
                       {alternate && <p dir="auto">{alternate}</p>}
                     </div>
-                    {(studentId || nationality) && <dl className={cards.meta}>
+                    {(studentId || nationality || status) && <dl className={cards.meta}>
                       {studentId && <div><dt>Student ID</dt><dd>{studentId}</dd></div>}
                       {nationality && <div><dt>Nationality</dt><dd>{nationality}</dd></div>}
+                      {status && <div><dt>Status</dt><dd>{studentStatuses[status]}</dd></div>}
                     </dl>}
                   </div>
                   {interests && <div className={cards.details}>
@@ -64,12 +60,11 @@ export default async function PeoplePage() {
                   <RelatedRecords content={content} id={id} />
                   {(email || uniqueLinks.length > 0) && (
                     <div className={cards.contacts}>
-                      {email && <div className={cards.contact}>
+                      {email &&
                         <a className={styles.email} href={`mailto:${email}`} aria-label={email}>
                           <span>{mailbox}@<wbr />{domain}</span>
                         </a>
-                        <CopyEmail email={email} />
-                      </div>}
+                      }
                       <ResourceLinks links={uniqueLinks} />
                     </div>
                   )}

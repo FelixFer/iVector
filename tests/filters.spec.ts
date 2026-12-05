@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { facetOptions, matchesFilters } from "../src/components/directory-filtering";
 import { recordAnchor } from "../src/data/records";
+import { memberRole, roleHeadings } from "../src/data/member-roles";
 import { exportContent } from "./fixtures/export-content";
 
 test("facets use supplied values and combine category, year and role", () => {
@@ -20,7 +21,8 @@ test("facets use supplied values and combine category, year and role", () => {
   expect(matchesFilters(records[3], { role: "Fixture role" })).toBe(false);
 });
 
-const { people, researchAreas, projects, publications } = exportContent;
+const { researchAreas, projects, publications } = exportContent;
+const people = exportContent.people.map(person => ({ ...person, role: memberRole(person.role)! }));
 const roles = facetOptions(people, "role");
 
 test("People role filtering hides empty groups, resets and keeps control focus", async ({ page }) => {
@@ -32,7 +34,7 @@ test("People role filtering hides empty groups, resets and keeps control focus",
   await filter.focus();
   await filter.selectOption(roles[0]);
   await expect(filter).toBeFocused();
-  await expect(page.getByRole("heading", { name: roles[1], exact: true })).toBeHidden();
+  await expect(page.getByRole("heading", { name: roleHeadings[memberRole(roles[1])!], exact: true })).toBeHidden();
   const count = people.filter(person => person.role === roles[0]).length;
   await expect(page.locator("[data-record]:visible")).toHaveCount(count);
   await expect(status).toHaveText(count + " of " + people.length + " members");

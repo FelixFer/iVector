@@ -47,7 +47,23 @@
   .tabs button:not([aria-current], :disabled):hover, .records button:not([aria-current], :disabled):hover { background: var(--color-surface); }
 }
 .destructiveActions, .scoreModeration { border-block-start: 1px solid var(--color-border); }
-.destructiveActions { padding-block-start: 0.4rem; }
+.editor, .status { --cms-danger: #922938; }
+:global(html[data-atmosphere="night"]) .editor,
+:global(html[data-atmosphere="night"]) .status { --cms-danger: #ffafb5; }
+.required, .fieldError { color: var(--cms-danger); }
+.editor [aria-invalid="true"] { border-color: var(--cms-danger); }
+.status[data-error] { border-inline-start-color: var(--cms-danger); }
+.editor .status, .fieldset .status { margin-block: 0; }
+.destructiveActions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-block-start: 0.5rem; padding-block-start: 1rem; }
+.destructiveActions .dangerOutline { color: var(--cms-danger); border-color: var(--cms-danger); }
+.destructiveActions .dangerOutline:is(:focus-visible, :active) { background: var(--color-surface); color: var(--cms-danger); }
+.destructiveActions .dangerFilled { border-color: var(--cms-danger); background: #862a37; color: #fff; }
+.destructiveActions .dangerFilled:is(:focus-visible, :active) { border-color: var(--cms-danger); background: #66212a; color: #fff; }
+@media (hover: hover) and (pointer: fine) {
+  .destructiveActions .dangerOutline:hover:not(:disabled) { background: var(--color-surface); color: var(--cms-danger); }
+  .destructiveActions .dangerFilled:hover:not(:disabled) { border-color: var(--cms-danger); background: #66212a; color: #fff; }
+}
+.destructiveActions button:disabled { cursor: not-allowed; opacity: 0.55; }
 .scoreModeration { margin-block-start: 2.5rem; padding-block-start: 1rem; }
 .scoreModeration .editorHeading { margin-block-end: 0.5rem; }
 .scoreList { list-style: none; padding: 0; margin: 0.75rem 0 0; border-block-start: 1px solid var(--color-border); }
