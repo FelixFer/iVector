@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
-import htmlParser from 'next/dist/compiled/node-html-parser/index.js';
+import * as htmlParser from 'next/dist/compiled/node-html-parser/index.js';
 import { memberAlternateName, memberResources } from '../src/data/content.ts';
 import { recordAnchor, relatedRecords } from '../src/data/records.ts';
 
 export function verifyMemberCards(html, snapshot) {
-  const page = htmlParser.parse(html);
+  const parse = htmlParser.parse ?? htmlParser.default.parse;
+  const page = parse(html);
   const groups = Map.groupBy(snapshot.people, person => person.role);
   const sections = page.querySelectorAll('[data-record-group]');
   assert.deepEqual(sections.map(section => section.querySelector('h2')?.text), [...groups.keys()], 'Member role order');

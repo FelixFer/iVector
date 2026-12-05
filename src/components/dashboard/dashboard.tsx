@@ -12,6 +12,10 @@ const accountEmail = "611521418@gms.ndhu.edu.tw";
 type AuthClient = import("@neon/neon-js/auth").VanillaBetterAuthClient;
 let authPromise: Promise<AuthClient> | undefined;
 
+function confirmDiscard() {
+  return window.confirm("Discard unsaved changes?");
+}
+
 function auth() {
   if (!authUrl) throw new Error("Staff authentication is not configured.");
   return authPromise ??= Promise.all([import("@neon/neon-js/auth"), import("@neon/neon-js/auth/vanilla/adapters")]).then(([sdk, adapters]) => sdk.createAuthClient(authUrl, {
@@ -111,15 +115,27 @@ export default function Dashboard() {
   useEffect(() => {
     if (!dirty) return;
     const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); };
+    function guardLink(event: MouseEvent) {
+      if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
+      if (!(link instanceof HTMLAnchorElement) || link.hasAttribute("download") || (link.target && link.target !== "_self")) return;
+      const destination = new URL(link.href);
+      if (destination.origin !== location.origin || destination.pathname === location.pathname) return;
+      if (!confirmDiscard()) event.preventDefault();
+    }
     window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
+    document.addEventListener("click", guardLink, true);
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+      document.removeEventListener("click", guardLink, true);
+    };
   }, [dirty]);
 
   useEffect(() => {
     if (authenticated) document.getElementById("dashboard-account")?.focus();
   }, [authenticated]);
 
-  function mayDiscard() { return !dirty || window.confirm("Discard unsaved changes?"); }
+  function mayDiscard() { return !dirty || confirmDiscard(); }
   function focusEditorOnPhone() {
     if (!window.matchMedia("(max-width: 767px)").matches) return;
     requestAnimationFrame(() => document.getElementById("editor-heading")?.focus());

@@ -97,17 +97,17 @@ export function profileDraftExamples(id: string) {
   };
 }
 
-class ProfileExampleError extends Error {}
+class DraftExampleError extends Error {}
 
-function checkProfileExamples(fields: CmsFields): void {
+function checkDraftExamples(kind: CmsKind, fields: CmsFields): void {
   for (const [key, value] of Object.entries(fields)) {
     const values = key === "links" ? fields.links!.flatMap(link => [link.label, link.href]) : [value].flat();
     if (values.some(item => typeof item === "string" && (
       item.toLowerCase().includes("[draft example]") ||
       (/^https?:\/\//i.test(item) && /(?:^|\.)invalid\.?$/i.test(URL.parse(item)?.hostname ?? ""))
     ))) {
-      const labels: Record<string, string> = { interests: "Research interests", skills: "Skills", websiteUrl: "Personal website URL", links: "Professional links" };
-      throw new ProfileExampleError(`Replace or clear the draft example in ${labels[key] ?? key} before publishing.`);
+      const labels: Record<string, string> = { interests: "Research interests", skills: "Skills", websiteUrl: "Personal website URL", links: kind === "person" ? "Professional links" : "Other resources", paperUrl: "Paper URL", codeUrl: "Code URL", demoUrl: "Demo URL" };
+      throw new DraftExampleError(`Replace or clear the draft example in ${labels[key] ?? key} before publishing.`);
     }
   }
 }
@@ -120,7 +120,7 @@ export function validatePublish(entry: Pick<CmsEntry, "kind" | "draft" | "source
     project: ["title", "description"], person: ["name", "role"], publication: ["title", "venue"],
   };
   for (const key of required[entry.kind]) text(f[key], key, true);
-  if (entry.kind === "person") checkProfileExamples(f);
+  checkDraftExamples(entry.kind, f);
   if (entry.kind === "publication" && (!f.year || !f.authors?.length)) throw new Error("Publication year and ordered authors are required.");
   if (f.photoId) for (const key of ["photoAlt", "photoSource", "photoPermission"] as const) text(f[key], key, true);
 }
@@ -131,7 +131,7 @@ export function verifyProfileDraftPolicy(): void {
     try {
       validatePublish({ kind: "person", sourceNote: "Policy check", draft: { name: "Test", role: "Test", [field]: value } });
     } catch (error) {
-      if (error instanceof ProfileExampleError) continue;
+      if (error instanceof DraftExampleError) continue;
       throw error;
     }
     throw new Error(`Member draft publication guard is missing for ${field}.`);
@@ -158,6 +158,7 @@ export function decodePublished(entries: PublishedEntry[], assets: CmsAsset[]): 
     if (seen.has(entry.id) || !Number.isInteger(entry.order)) throw new Error("Duplicate record or invalid order.");
     seen.add(entry.id);
     const f = validateDraft(entry.kind, entry.fields);
+    checkDraftExamples(entry.kind, f);
     const required = (key: keyof CmsFields) => text(f[key], key, true)!;
     if (entry.kind === "home") {
       if (entry.id !== "home" || homeIntroduction) throw new Error("Invalid Home singleton.");
@@ -166,7 +167,6 @@ export function decodePublished(entries: PublishedEntry[], assets: CmsAsset[]): 
       if (entry.id !== "about" || about) throw new Error("Invalid About singleton.");
       about = { introduction: required("introduction"), vision: f.vision, mission: f.mission, philosophy: f.philosophy, environmentPhoto: photo(f) };
     } else if (entry.kind === "person") {
-      checkProfileExamples(f);
       people.push({
         id: entry.id, relatedIds: f.relatedIds, name: required("name"), role: required("role"),
         alternateName: f.alternateName, studentId: f.studentId, email: f.email, nationality: f.nationality, initials: f.initials,
@@ -211,7 +211,9 @@ export function validateSnapshot(input: unknown): Snapshot {
     if (value === undefined) return undefined;
     const p = object(value);
     if (typeof p.src !== "string" || !/^\/cms-assets\/[a-f0-9]{64}\.webp$/.test(p.src) || !Number.isInteger(p.width) || !Number.isInteger(p.height) || Number(p.width) <= 0 || Number(p.height) <= 0 || Number(p.width) > 4096 || Number(p.height) > 4096) throw new Error("Invalid bundled image.");
-    return { src: p.src as local.Photo["src"], alt: text(p.alt, "Image alt text", true)!, width: Number(p.width), height: Number(p.height) };
+    const alt = text(p.alt, "Image alt text", true)!;
+    checkDraftExamples("about", { photoAlt: alt });
+    return { src: p.src as local.Photo["src"], alt, width: Number(p.width), height: Number(p.height) };
   };
   for (const [key, kind] of [["researchAreas", "researchArea"], ["projects", "project"], ["people", "person"], ["publications", "publication"]] as const) {
     if (!Array.isArray(raw[key])) throw new Error(`Missing directory: ${key}.`);

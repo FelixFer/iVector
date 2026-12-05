@@ -1,18 +1,21 @@
 import { expect, test } from "@playwright/test";
 import { loadContent } from "../src/data/load-content";
 import { people } from "../src/data/content";
+import { exportContent } from "./fixtures/export-content";
+import { verifyAcademicPages } from "../scripts/verify-academic-pages.mjs";
 import { decodePublished, seedEntries, toPublishedSnapshot, validateDraft, validatePublish, validateSnapshot, type CmsAsset, type CmsEntry } from "../cms/model";
 
 const approved = (): CmsEntry[] => seedEntries.map(e => ({ ...e, published: e.draft, publishedOrder: e.order }));
 
 test("member seed preserves owner-supplied identity and order", () => {
-  expect(people.slice(1).map(p => [p.name, p.studentId, p.nationality, p.email])).toEqual([
+  const seededPeople = toPublishedSnapshot(approved(), []).people;
+  expect(seededPeople.slice(1).map(p => [p.name, p.studentId, p.nationality, p.email])).toEqual([
     ["Felix Ferdinand", "611521418", "Indonesia", "611521418@gms.ndhu.edu.tw"],
     ["李彥龍", "611521207", "Taiwan", "611521207@gms.ndhu.edu.tw"],
     ["邱柏誠", "611521212", "Taiwan", "611521212@gms.ndhu.edu.tw"],
     ["Vo Cong Vinh", "611421316", "Vietnam", "611421316@gms.ndhu.edu.tw"],
   ]);
-  expect(toPublishedSnapshot(approved(), []).people.map(p => p.id)).toEqual(people.map(p => p.id));
+  expect(seededPeople.map(p => p.id)).toEqual(seedEntries.filter(entry => entry.kind === "person").map(entry => entry.id));
 });
 
 test("draft edits and ordering never change published content", () => {
@@ -75,6 +78,42 @@ test("published images accept owner provenance and become portable assets", () =
   expect(() => toPublishedSnapshot(entries, [asset])).toThrow("permission");
 });
 
+test("explicit placeholders are blocked in every academic content type", () => {
+  const entries = approved();
+  const candidates = [
+    { ...entries[0], draft: { text: "[Draft example] Home" } },
+    { ...entries[1], draft: { introduction: "About", philosophy: "[Draft example] About" } },
+    { id: "fixture-research", kind: "researchArea", draft: { title: "Research", description: "[Draft example] Research" } },
+    { id: "fixture-project", kind: "project", draft: { title: "Project", description: "Fixture", codeUrl: "https://code.invalid/" } },
+    { ...entries[2], draft: { ...entries[2].draft, interests: "[Draft example] Interest" } },
+    { id: "fixture-publication", kind: "publication", draft: { title: "Paper", authors: ["Author"], venue: "Venue", year: 2026, paperUrl: "https://paper.invalid/" } },
+  ] as const;
+  for (const candidate of candidates) {
+    const draft = validateDraft(candidate.kind, candidate.draft);
+    expect(() => validatePublish({ ...candidate, draft, sourceNote: "Fixture approval" })).toThrow("draft example");
+    const published = { ...entries[0], ...candidate, draft, published: draft };
+    expect(() => toPublishedSnapshot([...entries.filter(entry => entry.id !== candidate.id), published], [])).toThrow("draft example");
+  }
+});
+
+test("academic export verification detects stale CMS content with an unchanged roster", async ({ request }) => {
+  const routes = ["/", "/about/", "/research/", "/projects/", "/people/", "/publications/"];
+  const pages = new Map(await Promise.all(routes.map(async route => [route, await (await request.get(route)).text()] as const)));
+  verifyAcademicPages(pages, exportContent);
+  for (const [path, change] of [
+    ["/", { homeIntroduction: { text: "Revised fixture introduction" } }],
+    ["/about/", { about: { ...exportContent.about, introduction: "Revised fixture About" } }],
+    ["/publications/", { publications: [...exportContent.publications, { id: "new-test-paper", title: "New paper", venue: "Fixture", authors: ["Author"], year: 2026 }] }],
+  ] as const) {
+    expect(() => verifyAcademicPages(pages, { ...exportContent, ...change })).toThrow(path);
+  }
+  for (const route of ["/research/", "/projects/"]) {
+    const stale = new Map(pages);
+    stale.set(route, '<main><p>Stale directory</p></main>');
+    expect(() => verifyAcademicPages(stale, exportContent)).toThrow(route);
+  }
+});
+
 test("optional profile details survive publication and can be cleared", () => {
   const entries = approved();
   const member = entries[2];
@@ -120,9 +159,9 @@ test("normal builds ignore remote credentials and explicit invalid sources fail"
 
 test("People portraits and member emails are accessible on mobile", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 900 }); await page.goto("/people/");
-  for (const person of people.slice(1)) {
+  for (const person of exportContent.people) {
     await expect(page.getByRole("heading", { name: person.name, exact: true })).toBeVisible();
-    await expect(page.getByRole("link", { name: person.email, exact: true })).toHaveAttribute("href", `mailto:${person.email}`);
+    if (person.email) await expect(page.getByRole("link", { name: person.email, exact: true })).toHaveAttribute("href", `mailto:${person.email}`);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });

@@ -2,18 +2,19 @@ import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { root, readSnapshot, reportFailure } from './cms-common.mjs';
-import { verifyMemberCards } from './verify-member-cards.mjs';
+import { verifyAcademicPages } from './verify-academic-pages.mjs';
 
 try {
   const snapshot = await readSnapshot();
   const pages = ['', 'about', 'research', 'projects', 'people', 'publications', 'virtual-lab', 'dashboard'];
+  const htmlByRoute = new Map();
   for (const page of pages) {
     const html = await readFile(resolve(root, 'out', page, 'index.html'), 'utf8');
     assert.match(html, /<main[\s>]/, `Missing main landmark: /${page}`);
+    htmlByRoute.set(page ? `/${page}/` : '/', html);
   }
   await readFile(resolve(root, 'out/404.html'));
-  const people = await readFile(resolve(root, 'out/people/index.html'), 'utf8');
-  verifyMemberCards(people, snapshot);
+  verifyAcademicPages(htmlByRoute, snapshot);
   const expected = new Set([snapshot.about.environmentPhoto, ...snapshot.people.map(person => person.photo)].filter(Boolean).map(photo => photo.src.split('/').at(-1)));
   let files = [];
   try { files = await readdir(resolve(root, 'out/cms-assets')); } catch (error) { if (error.code !== 'ENOENT') throw error; }
@@ -31,5 +32,5 @@ try {
     }
   }
   await checkFiles(resolve(root, 'out'));
-  console.log('Private export contains every route, published member, exactly referenced images, and no detected private CMS fields/configuration. Run browser checks before deployment.');
+  console.log('Private export matches the published academic pages and referenced images. Draft fields and private configuration checks passed.');
 } catch (error) { reportFailure(error); }

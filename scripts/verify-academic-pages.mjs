@@ -1,0 +1,75 @@
+import assert from 'node:assert/strict';
+import * as htmlParser from 'next/dist/compiled/node-html-parser/index.js';
+import { recordAnchor, recordHref, relatedRecords } from '../src/data/records.ts';
+import { verifyMemberCards } from './verify-member-cards.mjs';
+
+const linkValues = links => links.map(link => [link.text.trim(), link.getAttribute('href')]);
+const expectedLinks = links => links.map(({ label, href }) => [label, href]);
+const texts = (node, selector) => node.querySelectorAll(selector).map(item => item.text);
+
+export function verifyAcademicPages(pages, snapshot) {
+  const { homeIntroduction, about, researchAreas, projects, people, publications } = snapshot;
+  const equal = (route, field, actual, expected) => assert.deepEqual(actual, expected, `${route} ${field}`);
+  const main = route => {
+    const parse = htmlParser.parse ?? htmlParser.default.parse;
+    const node = parse(pages.get(route)).querySelector('main');
+    assert.ok(node, `${route} main landmark`);
+    return node;
+  };
+  const home = main('/');
+  equal('/', 'introduction', home.querySelector('section[aria-labelledby="welcome"] p')?.text, homeIntroduction.text);
+  const academic = researchAreas.length ? ['Explore Research', '/research/'] : people.length ? ['Meet the lab', '/people/'] : null;
+  equal('/', 'hero links', linkValues(home.querySelectorAll('section[aria-labelledby="welcome"] a')), [
+    ...(academic ? [academic] : []), ['Enter Virtual Lab', '/virtual-lab/'],
+  ]);
+  equal('/', 'featured destination', home.querySelector('a[data-featured]')?.getAttribute('href'), academic?.[1] ?? '/about/');
+  const previews = home.querySelectorAll('a[data-record-preview]');
+  equal('/', 'previews', previews.map(link => [link.querySelector('h3')?.text, link.querySelector('p')?.text, link.getAttribute('href')]),
+    [['research', researchAreas], ['projects', projects]].flatMap(([kind, records]) => records.slice(0, 3)
+      .map(({ id, title, description }) => [title, description, recordHref(kind, id)])));
+
+  const aboutPage = main('/about/');
+  equal('/about/', 'introduction', aboutPage.querySelector('section[aria-label="Lab identity"] p')?.text, about.introduction);
+  const supporting = aboutPage.querySelectorAll('section').filter(section => section.querySelector('h2'));
+  equal('/about/', 'supporting copy', supporting.map(section => [section.querySelector('h2').text, texts(section, 'p')]), [
+    ...(about.vision || about.mission ? [['Vision and mission', [about.vision, about.mission].filter(Boolean)]] : []),
+    ...(about.philosophy ? [['Research philosophy', [about.philosophy]]] : []),
+    ...(about.environmentPhoto ? [['Our environment', []]] : []),
+  ]);
+  equal('/about/', 'actions', linkValues(aboutPage.querySelectorAll('a')), [
+    ...(researchAreas.length ? [['Explore Research', '/research/']] : []),
+    ...(people.length ? [['Meet the lab', '/people/']] : []),
+  ]);
+  const image = aboutPage.querySelector('img');
+  equal('/about/', 'environment image', image && ['src', 'alt', 'width', 'height'].map(key => image.getAttribute(key)),
+    about.environmentPhoto ? [about.environmentPhoto.src, about.environmentPhoto.alt, String(about.environmentPhoto.width), String(about.environmentPhoto.height)] : null);
+
+  for (const [route, records, emptyMessage] of [
+    ['/research/', researchAreas, 'No research areas listed.'],
+    ['/projects/', projects, 'No projects listed.'],
+    ['/publications/', publications.toSorted((a, b) => b.year - a.year), 'No publications listed.'],
+  ]) {
+    const directory = main(route);
+    const rows = directory.querySelectorAll('[data-record]');
+    equal(route, 'record IDs and order', rows.map(row => row.id), records.map(record => recordAnchor(record.id)));
+    if (!records.length) equal(route, 'empty message', texts(directory, 'p'), [emptyMessage]);
+    records.forEach((record, index) => {
+      const row = rows[index];
+      const groups = relatedRecords(snapshot, record.id);
+      const resources = record.links ?? (record.paper ? [record.paper] : []);
+      const meta = route === '/projects/' && record.category ? [record.category] : [];
+      const fields = route === '/publications/' ? [record.authors.join(', '), record.venue] :
+        [route === '/research/' && record.category, record.subtitle, record.description].filter(Boolean);
+      equal(route, `${record.id} title`, row.querySelector('h2')?.text, record.title);
+      equal(route, `${record.id} displayed copy`, texts(row, 'p'), [...fields, ...groups.map(group => group.label)]);
+      equal(route, `${record.id} category`, texts(row, 'span'), meta);
+      equal(route, `${record.id} displayed year`, row.querySelector('time')?.text, record.year ? String(record.year) : undefined);
+      equal(route, `${record.id} year`, row.querySelector('time')?.getAttribute('datetime'), record.year ? String(record.year) : undefined);
+      equal(route, `${record.id} links`, linkValues(row.querySelectorAll('a')), [
+        ...expectedLinks(resources), ...groups.flatMap(group => expectedLinks(group.records)),
+      ]);
+    });
+  }
+  try { verifyMemberCards(pages.get('/people/'), snapshot); }
+  catch (error) { throw new Error(`/people/ ${error.message}`, { cause: error }); }
+}

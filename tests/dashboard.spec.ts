@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { profileDraftExamples, seedEntries, validateDraft, validatePublish, type CmsEntry } from "../cms/model";
+import { mockedServices } from "./fixtures/export-content";
 
 test("dashboard exports no draft data and explains missing activation", async ({ page, request }) => {
   await page.goto("/dashboard/");
@@ -28,8 +29,6 @@ test("dashboard login fits narrow screens and both themes", async ({ page }) => 
     }
   }
 });
-
-const mocked = process.env.CMS_UI_MOCK === "1";
 
 async function mockCMS(page: Page) {
   let signedIn = false;
@@ -59,6 +58,7 @@ async function mockCMS(page: Page) {
     if (method === "OPTIONS") return route.fulfill({ status: 204, headers });
     if (!signedIn || state.expired) return route.fulfill({ status: 401, headers, json: { error: "Unauthorized" } });
     if (path === "/entries" && method === "GET") return route.fulfill({ headers, json: { entries: state.entries, assets: [], supportsAlternateName: state.supportsAlternateName || undefined } });
+    if (path.endsWith("/url") && method === "GET") return route.fulfill({ headers, json: { url: "/art/workspace.svg" } });
     if (state.failSave) return route.fulfill({ status: 409, headers, json: { error: "The record changed. Reload the saved version before trying again." } });
     const body = route.request().postDataJSON();
     if (method === "POST" && path === "/entries") {
@@ -90,7 +90,67 @@ async function login(page: Page) {
 }
 
 test.describe("configured dashboard with mocked services", () => {
-  test.skip(!mocked, "Run with CMS_UI_MOCK=1 and the documented mock-service build URLs.");
+  test.skip(!mockedServices, "Run the test export with CMS_UI_MOCK=1.");
+
+  test("protects unsaved edits from same-tab site links", async ({ page }) => {
+    await mockCMS(page);
+    await login(page);
+    const introduction = page.getByRole("textbox", { name: "Introduction", exact: true });
+    await introduction.fill("Keep this unsaved text");
+    const logo = page.getByRole("banner").getByRole("link", { name: "iVector Lab" });
+    const messages: string[] = [];
+    let discard = false;
+    page.on("dialog", async dialog => {
+      messages.push(dialog.message());
+      await (discard ? dialog.accept() : dialog.dismiss());
+    });
+    await logo.click();
+    await expect(page).toHaveURL(/\/dashboard\/$/);
+    await expect(introduction).toHaveValue("Keep this unsaved text");
+    await page.setViewportSize({ width: 390, height: 840 });
+    await page.getByText("Menu", { exact: true }).click();
+    await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "About", exact: true }).click();
+    await expect(introduction).toHaveValue("Keep this unsaved text");
+    discard = true;
+    await page.getByRole("navigation", { name: "Footer" }).getByRole("link", { name: "People" }).click();
+    await expect(page).toHaveURL(/\/people\/$/);
+    expect(messages).toEqual(Array(3).fill("Discard unsaved changes?"));
+  });
+
+  test("requires new photo metadata after replacement and retains it on a failed upload", async ({ page }) => {
+    const state = await mockCMS(page);
+    const about = state.entries.find(entry => entry.kind === "about")!;
+    Object.assign(about.draft, { photoId: "first-photo", photoAlt: "First photo", photoSource: "Original credit", photoSourceUrl: "https://photo.example.test/", photoPermission: "Original permission" });
+    let failUpload = true;
+    await page.route("https://cms-api.example.test/assets", route => {
+      const headers = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Authorization,Content-Type", "Access-Control-Allow-Methods": "POST,OPTIONS" };
+      return route.request().method() === "OPTIONS" ? route.fulfill({ status: 204, headers }) : route.fulfill({
+        status: failUpload ? 422 : 201, headers,
+        json: failUpload ? { error: "Fixture upload failed" } : { asset: { id: "second-photo", width: 100, height: 100 } },
+      });
+    });
+    await login(page);
+    await page.getByRole("button", { name: "About", exact: true }).click();
+    const upload = page.getByLabel("Upload image", { exact: true });
+    const image = { name: "fixture.png", mimeType: "image/png", buffer: Buffer.from("Mocked upload") };
+    const alt = page.getByLabel("Image description (alt text)", { exact: true });
+    await upload.setInputFiles(image);
+    await expect(page.getByText("Fixture upload failed", { exact: true })).toBeVisible();
+    await expect(alt).toHaveValue("First photo");
+    failUpload = false;
+    await upload.setInputFiles(image);
+    for (const label of ["Image description (alt text)", "Image source", "Source URL, if available", "Permission or licence"])
+      await expect(page.getByLabel(label, { exact: true })).toHaveValue("");
+    await page.getByRole("button", { name: "Save draft" }).click();
+    await expect(page.getByText("Draft saved.", { exact: false })).toBeVisible();
+    expect(about.draft.photoId).toBe("second-photo");
+    page.once("dialog", dialog => dialog.accept());
+    await page.getByRole("button", { name: "Publish saved draft" }).click();
+    await expect(page.getByText("photoAlt is required.", { exact: true })).toBeVisible();
+    await alt.fill("Second photo");
+    await page.getByRole("button", { name: "Remove image" }).click();
+    await expect(alt).toHaveValue("");
+  });
 
   test("phone record selection brings the editor into focus", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 900 });

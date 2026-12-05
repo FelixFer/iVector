@@ -48,6 +48,15 @@ export default function Editor({ value, entries, assets, supportsAlternateName, 
     onChange({ ...value, draft: { ...fields, [key]: next } });
   }
 
+  function selectImage(photoId?: string) {
+    setPreview({ id: "", url: "" });
+    setPhotoError("");
+    onChange({
+      ...value,
+      draft: { ...fields, photoId, photoAlt: undefined, photoSource: undefined, photoSourceUrl: undefined, photoPermission: undefined },
+    });
+  }
+
   function field(name: FieldName, label: string, multiline = false, type = "text") {
     const shared = { name, value: fields[name] ?? "", onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => update(name, event.target.value), disabled: busy };
     return <label className={styles.field} key={name}>{label}{multiline ? <textarea {...shared} rows={4} /> : <input {...shared} type={type} />}</label>;
@@ -128,13 +137,13 @@ export default function Editor({ value, entries, assets, supportsAlternateName, 
             if (!file) return;
             setPhotoError("");
             if (file.size > 5 * 1024 * 1024) { setPhotoError("Choose an image smaller than 5 MB."); return; }
-            try { const asset = await onUpload(file); setPreview({ id: "", url: "" }); update("photoId", asset.id); }
+            try { selectImage((await onUpload(file)).id); }
             catch (error) { setPhotoError(error instanceof Error ? error.message : "Image upload failed."); }
           }} /><small id="cms-upload-help">JPEG, PNG or WebP, up to 5 MB. No photograph is required.</small></label>
           {photoError && <p role="alert">{photoError}</p>}
           {fields.photoId && <div className={styles.actions}>
             <button type="button" className="button button-secondary" disabled={busy} onClick={async () => { try { setPhotoError(""); setPreview({ id: fields.photoId!, url: await getImageUrl(fields.photoId!) }); } catch { setPhotoError("The image preview is unavailable. Try again after signing in."); } }}>Refresh image</button>
-            <button type="button" className="button button-secondary" disabled={busy} onClick={() => { update("photoId", undefined); setPreview({ id: "", url: "" }); }}>Remove image</button>
+            <button type="button" className="button button-secondary" disabled={busy} onClick={() => selectImage()}>Remove image</button>
           </div>}
           {field("photoAlt", "Image description (alt text)")}
           {field("photoSource", "Image source", true)}

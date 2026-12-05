@@ -1,4 +1,4 @@
-import { recordAnchor, recordHref } from "@/data/records";
+import { recordHref } from "@/data/records";
 import { PixelArrow } from "@/components/pixel-link";
 import pixel from "@/components/pixel-link.module.css";
 import { SupportingEntrance } from "@/components/supporting-entrance";
@@ -16,11 +16,10 @@ function Previews({ kind, records }: {
   return (
     <ul className={styles.previews} role="list">
       {records.slice(0, 3).map(({ id, title, description }) => {
-        const titleId = `preview-${recordAnchor(id)}`;
         return (
           <li key={id}>
-            <Link className={pixel.preview} href={recordHref(kind, id)} aria-labelledby={titleId}>
-              <div><h3 id={titleId}>{title}</h3><p>{description}</p></div>
+            <Link className={pixel.preview} href={recordHref(kind, id)} data-record-preview>
+              <div><h3>{title}</h3><p>{description}</p></div>
               <PixelArrow />
             </Link>
           </li>
