@@ -4,10 +4,42 @@ export const approved = {
     "text": "iVector Lab is based in the Department of Computer Science and Information Engineering at National Dong Hwa University."
   },
   "about": {
-    "introduction": "Based in Hualien, Taiwan, iVector Lab is part of National Dong Hwa University’s Department of Computer Science and Information Engineering."
+    "introduction": "Based in Hualien, Taiwan, iVector Lab is part of National Dong Hwa University’s Department of Computer Science and Information Engineering.",
+    "vision": "Vision here",
+    "mission": "Mision here"
   },
-  "researchAreas": [],
-  "projects": [],
+  "researchAreas": [
+    {
+      "id": "1",
+      "relatedIds": [
+        "yu-chieh-ho",
+        "611521207",
+        "611521418"
+      ],
+      "title": "Research A",
+      "description": "Research number 1"
+    }
+  ],
+  "projects": [
+    {
+      "id": "2",
+      "relatedIds": [
+        "611421316",
+        "611521212"
+      ],
+      "title": "Project 1",
+      "description": "project 12345",
+      "category": "project",
+      "subtitle": "subtitle",
+      "year": 2026,
+      "links": [
+        {
+          "label": "Paper",
+          "href": "https://www.google.com/"
+        }
+      ]
+    }
+  ],
   "people": [
     {
       "id": "yu-chieh-ho",
