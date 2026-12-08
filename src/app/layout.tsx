@@ -6,12 +6,12 @@ import "@fontsource/pixelify-sans/700.css";
 import "@fontsource-variable/plus-jakarta-sans";
 import "./globals.css";
 import { site } from "@/data/site";
+import { privateRobots } from "@/data/seo";
 
 export const metadata: Metadata = {
   title: { default: `${site.name} · NDHU`, template: `%s · ${site.name}` },
   description: `${site.name}, ${site.department}, ${site.university}.`,
-  robots: { index: false, follow: false },
-  openGraph: { type: "website", siteName: site.name },
+  robots: privateRobots,
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

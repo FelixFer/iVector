@@ -7,7 +7,10 @@ import { AccentArt, AccentIcon } from "@/components/accent-art";
 import Link from "next/link";
 import { loadContent } from "@/data/load-content";
 import { navigation, site } from "@/data/site";
+import { organizationJson, publicMetadata } from "@/data/seo";
 import styles from "./home.module.css";
+
+export function generateMetadata() { return publicMetadata("/"); }
 
 function Previews({ kind, records }: {
   kind: "research" | "projects";
@@ -41,6 +44,7 @@ export default async function HomePage() {
   if (publications.length) counts.Publications = `${publications.length} ${publications.length === 1 ? "publication" : "publications"}`;
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: organizationJson() }} />
       <section className={`container ${styles.hero}`} aria-labelledby="welcome">
         <div className={styles.heroCopy}>
           <h1 id="welcome">{site.name}</h1>

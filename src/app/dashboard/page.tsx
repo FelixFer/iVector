@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import { SiteFooter, SiteHeader } from "@/components/site-shell";
 import Dashboard from "@/components/dashboard/dashboard";
 import styles from "@/components/dashboard/dashboard.module.css";
+import { privateRobots } from "@/data/seo";
 
 export const metadata: Metadata = {
   title: "Staff dashboard",
   description: "Staff editing for iVector Lab academic content.",
-  robots: { index: false, follow: false },
+  robots: privateRobots,
 };
 
 export default function DashboardPage() {

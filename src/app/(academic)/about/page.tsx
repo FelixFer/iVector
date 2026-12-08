@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { AcademicPage } from "@/components/academic-page";
@@ -6,11 +5,10 @@ import styles from "@/components/academic-page.module.css";
 import { loadContent } from "@/data/load-content";
 import { site } from "@/data/site";
 import { PixelArrow } from "@/components/pixel-link";
+import { LabEmail } from "@/components/site-shell";
+import { publicMetadata } from "@/data/seo";
 
-export const metadata: Metadata = {
-  title: "About",
-  description: "About iVector Lab at National Dong Hwa University.",
-};
+export function generateMetadata() { return publicMetadata("/about/"); }
 
 export default async function AboutPage() {
   const { about, researchAreas, people } = await loadContent();
@@ -23,6 +21,7 @@ export default async function AboutPage() {
           <dt>Affiliation and location</dt>
           <dd>{about.introduction ? "NDHU CSIE" : `${site.department}, ${site.university}`} · {site.location}</dd>
         </dl>
+        <p className={styles.affiliation}><LabEmail /></p>
       </section>
       {(about.vision || about.mission) && (
         <section>

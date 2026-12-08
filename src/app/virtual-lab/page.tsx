@@ -1,17 +1,14 @@
 import { AtmosphereControls } from "@/components/atmosphere";
 import { PixelArrow } from "@/components/pixel-link";
 import pixel from "@/components/pixel-link.module.css";
-import type { Metadata } from "next";
 import Link from "next/link";
-import { Wordmark } from "@/components/site-shell";
+import { LabEmail, Wordmark } from "@/components/site-shell";
+import { publicMetadata } from "@/data/seo";
 import Playable from "./playable";
 import { guides } from "./scene-data";
 import styles from "./virtual-lab.module.css";
 
-export const metadata: Metadata = {
-  title: "Virtual Lab",
-  description: "Explore iVector Lab through a playable pixel-art map.",
-};
+export function generateMetadata() { return publicMetadata("/virtual-lab/"); }
 
 export default function VirtualLabPage() {
   return <>
@@ -34,6 +31,7 @@ export default function VirtualLabPage() {
           </Link>
         ))}
       </nav>
+      <p className={styles.contact}><LabEmail /></p>
     </main>
   </>;
 }

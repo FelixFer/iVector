@@ -35,6 +35,8 @@ Maintain an inventory with:
 | Asset | Source and status | Usage and accessibility |
 |---|---|---|
 | `public/art/workspace.svg` | Original pixel-art workspace illustration created for the preview. Approval pending. | Decorative Home hero art with empty alt text. |
+| `public/art/social-preview.png` | 1200 × 630 card composed from the original workspace illustration and the lab's site identity. | Shared social preview for indexable builds. |
+| `src/app/icon.svg` | Site favicon based on the existing pixel wordmark mark. | Browser tab icon. |
 | `public/art/lab-map.svg` | Original schematic pixel-art scene; project owner approved artwork on 2026-11-13. Doorways aligned with collision geometry. | Decorative Virtual Lab map with empty alt text. Semantic controls and direct links supply names. |
 | `src/app/virtual-lab/playable.tsx` Sprite SVG | Original local pixel-character drawing created for the approved playable-scene plan, 2026-11-13. | Four-facing visitor and four differently colored fictional guides. Decorative SVG inside named controls, not portraits of real members. |
 

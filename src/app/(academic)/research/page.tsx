@@ -1,15 +1,12 @@
 import { DirectoryFilters } from "@/components/directory-filters";
 import { RelatedRecords } from "@/components/related-records";
 import { recordAnchor } from "@/data/records";
-import type { Metadata } from "next";
+import { publicMetadata } from "@/data/seo";
 import { AcademicPage, EmptyDirectory } from "@/components/academic-page";
 import styles from "@/components/academic-page.module.css";
 import { loadContent } from "@/data/load-content";
 
-export const metadata: Metadata = {
-  title: "Research",
-  description: "Research areas at iVector Lab.",
-};
+export function generateMetadata() { return publicMetadata("/research/"); }
 
 export default async function ResearchPage() {
   const content = await loadContent();

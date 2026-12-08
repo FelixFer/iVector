@@ -3,6 +3,7 @@ export const site = {
   department: "Department of Computer Science and Information Engineering",
   university: "National Dong Hwa University",
   location: "Hualien, Taiwan",
+  email: "ivectorjack@gmail.com",
 };
 
 export const navigation = [

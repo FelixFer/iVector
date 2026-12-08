@@ -79,7 +79,7 @@ Start with the [PRD](docs/PRD.md) and [site structure](docs/SITE_STRUCTURE.md). 
 
 All names, research information, project details, publication records, member profiles, and contact information must be verified against official laboratory sources before publication. Do not treat generated examples or placeholders as factual.
 
-Edit and publish approved records in the staff dashboard. Public pages hide missing optional copy and use short directory empty states. Track content gaps in the [content guidelines](docs/CONTENT_GUIDELINES.md#12-next-content-phase). The current build asks search engines to skip indexing. See the [release checklist](docs/DEPLOYMENT.md) before publishing.
+Edit and publish approved records in the staff dashboard. Public pages hide missing optional copy and use short directory empty states. Track content gaps in the [content guidelines](docs/CONTENT_GUIDELINES.md#12-next-content-phase). Preview builds stay out of search. See the [release checklist](docs/DEPLOYMENT.md) for the production URL and indexing settings.
 
 ## Staff editing and private review
 

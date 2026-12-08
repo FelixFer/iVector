@@ -1,7 +1,7 @@
 import { DirectoryFilters } from "@/components/directory-filters";
 import { RelatedRecords } from "@/components/related-records";
 import { recordAnchor } from "@/data/records";
-import type { Metadata } from "next";
+import { publicMetadata } from "@/data/seo";
 import { MemberPortrait } from "@/components/member-portrait";
 import { AcademicPage, EmptyDirectory, ResourceLinks } from "@/components/academic-page";
 import styles from "@/components/academic-page.module.css";
@@ -10,10 +10,7 @@ import { memberAlternateName, memberResources } from "@/data/content";
 import { memberGroups, memberRole, roleHeadings, studentStatuses } from "@/data/member-roles";
 import cards from "./people.module.css";
 
-export const metadata: Metadata = {
-  title: "People",
-  description: "Members of iVector Lab.",
-};
+export function generateMetadata() { return publicMetadata("/people/"); }
 
 export default async function PeoplePage() {
   const content = await loadContent();

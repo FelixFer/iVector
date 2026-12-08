@@ -8,6 +8,10 @@ export function Wordmark() {
   return <Link href="/" className={styles.wordmark}>{site.name}</Link>;
 }
 
+export function LabEmail() {
+  return <a href={`mailto:${site.email}`}>Lab email <span aria-hidden="true">· </span>{site.email}</a>;
+}
+
 export function SiteHeader() {
   return (
     <header className={styles.header}>
@@ -30,6 +34,7 @@ export function SiteFooter() {
         <div className={styles.footerIdentity}>
           <Wordmark />
           <p>{site.department}<br />{site.university}<br />{site.location}</p>
+          <p><LabEmail /></p>
         </div>
         <nav aria-label="Footer">
           {navigation.slice(1).map(({ href, label }) => (
