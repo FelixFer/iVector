@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { generateKeyPair, SignJWT } from "jose";
 import sharp from "sharp";
 import type { Pool, PoolClient } from "pg";
-import { seedEntries, type CmsAsset, type CmsEntry } from "../cms/model";
+import { seedEntries, toPublishedSnapshot, type CmsAsset, type CmsEntry, type CmsFields } from "../cms/model";
 import { CmsError, createCmsHandler, type CmsRepository, type CmsStorage } from "../cms/server/api";
 import { createTokenVerifier } from "../cms/server/auth";
 import { createRepository } from "../cms/server/repository";
@@ -79,6 +79,20 @@ test("CMS handles malformed requests, edit conflicts, and safe backend errors", 
   expect(await unavailable.text()).not.toMatch(/private-password|postgres:|private-host/);
 });
 
+test("CMS forwards relationship cleanup only on explicit delete opt-in", async () => {
+  const f = await fixture();
+  const calls: [string, number, boolean | undefined][] = [];
+  f.repository.remove = async (id, revision, unlink) => { calls.push([id, revision, unlink]); };
+  const headers = { Authorization: `Bearer ${await f.token()}`, "Content-Type": "application/json", Origin: origin };
+  for (const unlink of [undefined, "true", true]) {
+    const response = await f.handler(new Request(`${origin}/entries/project`, {
+      method: "DELETE", headers, body: JSON.stringify({ revision: 2, unlink }),
+    }));
+    expect(await response.json()).toEqual({ ok: true });
+  }
+  expect(calls).toEqual([["project", 2, false], ["project", 2, false], ["project", 2, true]]);
+});
+
 test("CMS image uploads clean up storage when metadata cannot be saved", async () => {
   const f = await fixture();
   let removed = false;
@@ -105,12 +119,13 @@ test("CMS converts validated raster bytes to WebP and rejects scripts or oversiz
   await expect(prepareImage(huge)).rejects.toThrow("4096");
 });
 
-function fakePool(entries: CmsEntry[]) {
+function fakePool(entries: CmsEntry[], failDelete = false) {
   const statements: string[] = [];
   const writes: { sql: string; params: unknown[] }[] = [];
   const query = async (sql: string, params: unknown[] = []) => {
     statements.push(sql);
     if (/^(UPDATE|DELETE|INSERT)/.test(sql)) writes.push({ sql, params });
+    if (failDelete && sql.startsWith("DELETE")) throw new Error("Delete failed");
     if (sql.includes("FROM cms.entries")) return { rows: structuredClone(entries) };
     if (sql.includes("FROM cms.assets")) return { rows: [] };
     return { rows: [] };
@@ -120,18 +135,60 @@ function fakePool(entries: CmsEntry[]) {
 }
 const publishedSeeds = (): CmsEntry[] => seedEntries.map(value => ({ ...structuredClone(value), published: value.draft, publishedOrder: value.order }));
 
-test("repository rejects stale edits, deleting published records, and referenced drafts atomically", async () => {
+test("repository protects singleton and professor records even with unlink enabled", async () => {
   const entries = publishedSeeds();
   const f = fakePool(entries);
   const repository = createRepository(f.pool);
   await expect(repository.update("home", { ...entries[0], revision: 99 })).rejects.toMatchObject({ status: 409 });
-  await expect(repository.remove("home", 1)).rejects.toMatchObject({ status: 422 });
-  entries[2].published = null; entries[2].publishedOrder = null;
-  entries[3].draft.relatedIds = [entries[2].id];
-  await expect(repository.remove(entries[2].id, 1)).rejects.toThrow("cannot be deleted");
+  for (const id of ["home", "about", "yu-chieh-ho"]) {
+    await expect(repository.remove(id, 1, true)).rejects.toThrow("cannot be deleted");
+  }
   expect(f.statements.some(sql => /^(UPDATE|DELETE|INSERT)/.test(sql))).toBe(false);
-  expect(f.statements.filter(sql => sql === "ROLLBACK")).toHaveLength(3);
+  expect(f.statements.filter(sql => sql === "ROLLBACK")).toHaveLength(4);
 });
+
+for (const published of [false, true]) {
+  test(`deleting a linked ${published ? "published project" : "research draft"} clears only structured references`, async () => {
+    const entries = publishedSeeds();
+    const targetFields = { title: "Fixture target", description: "Fixture description" };
+    const target: CmsEntry = {
+      ...entries[3], id: "target", kind: published ? "project" : "researchArea", draft: targetFields,
+      published: published ? targetFields : null, publishedOrder: published ? 1 : null,
+    };
+    const unrelatedId = entries[4].id;
+    const paper: CmsEntry = {
+      ...entries[4], id: "paper", kind: "publication",
+      draft: { title: "Draft about Fixture target", authors: ["Fixture target"], venue: "Venue", year: 2026, relatedIds: [target.id, unrelatedId] },
+      published: { title: "Paper about Fixture target", authors: ["Fixture target"], venue: "Venue", year: 2025, relatedIds: published ? [target.id, unrelatedId] : [unrelatedId] },
+    };
+    entries.push(target, paper);
+    const f = fakePool(entries), repository = createRepository(f.pool);
+    await expect(repository.remove(target.id, target.revision)).rejects.toThrow(published ? "Unpublish" : "Remove references");
+    await expect(repository.remove(target.id, target.revision + 1, true)).rejects.toMatchObject({ status: 409 });
+    expect(f.writes).toEqual([]);
+
+    const failure = fakePool(entries, true);
+    await expect(createRepository(failure.pool).remove(target.id, target.revision, true)).rejects.toThrow("Delete failed");
+    expect(failure.writes.map(write => write.sql.split(" ")[0])).toEqual(["UPDATE", "DELETE"]);
+    expect(failure.statements.at(-1)).toBe("ROLLBACK");
+    expect(failure.statements).not.toContain("COMMIT");
+
+    await repository.remove(target.id, target.revision, true);
+    expect(f.writes).toEqual([
+      { sql: expect.stringContaining("revision=revision+1"), params: [{ ...paper.draft, relatedIds: [unrelatedId] }, { ...paper.published, relatedIds: [unrelatedId] }, paper.id] },
+      { sql: "DELETE FROM cms.entries WHERE id=$1", params: [target.id] },
+    ]);
+    expect(f.statements.at(-1)).toBe("COMMIT");
+    const stale = structuredClone(paper);
+    const [draft, publicFields] = f.writes[0].params as [CmsFields, CmsFields];
+    Object.assign(paper, { draft, published: publicFields, revision: paper.revision + 1 });
+    entries.splice(entries.indexOf(target), 1);
+    await expect(repository.update(paper.id, stale)).rejects.toMatchObject({ status: 409 });
+    const snapshot = toPublishedSnapshot(entries, []);
+    expect(snapshot.researchAreas.concat(snapshot.projects)).not.toContainEqual(expect.objectContaining({ id: target.id }));
+    expect(snapshot.publications).toEqual([expect.objectContaining({ ...publicFields, id: paper.id })]);
+  });
+}
 
 test("saving requires marked fields and fresh permission for a replacement image", async () => {
   const entries = publishedSeeds();

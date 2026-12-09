@@ -29,9 +29,10 @@ export default async function PeoplePage() {
               const alternate = memberAlternateName(name, alternateName);
               const [mailbox, domain] = email?.split("@") ?? [];
               const uniqueLinks = memberResources(person);
+              const professor = role === "Professor";
 
               return (
-                <li key={id} id={recordAnchor(id)} data-record tabIndex={-1} className={role === "Professor" ? `${cards.card} ${cards.professor}` : cards.card}>
+                <li key={id} id={recordAnchor(id)} data-record tabIndex={-1} className={professor ? `${cards.card} ${cards.professor}` : cards.card}>
                   <div className={cards.identity}>
                     <MemberPortrait photo={photo} initials={initials || Array.from(name)[0]} className={cards.portrait} />
                     <div className={cards.names}>
@@ -54,14 +55,14 @@ export default async function PeoplePage() {
                       {[...new Set(skills)].map(skill => <li key={skill}>{skill}</li>)}
                     </ul>
                   </div>}
-                  <RelatedRecords content={content} id={id} />
+                  <RelatedRecords content={content} id={id} numbered={professor} />
                   {(email || uniqueLinks.length > 0) && (
                     <div className={cards.contacts}>
-                      {email &&
+                      {email && (
                         <a className={styles.email} href={`mailto:${email}`} aria-label={email}>
                           <span>{mailbox}@<wbr />{domain}</span>
                         </a>
-                      }
+                      )}
                       <ResourceLinks links={uniqueLinks} />
                     </div>
                   )}

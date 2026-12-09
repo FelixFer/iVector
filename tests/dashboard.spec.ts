@@ -32,7 +32,8 @@ test("dashboard login fits narrow screens and both themes", async ({ page }) => 
 
 async function mockCMS(page: Page) {
   let signedIn = false;
-  const state = { entries: structuredClone(seedEntries), supportsAlternateName: true, failSave: false, expired: false, recoveryRequested: false, reset: false };
+  const state = { entries: structuredClone(seedEntries), supportsAlternateName: true, failSave: false, expired: false, recoveryRequested: false, reset: false,
+    deleteRequests: [] as { id: string; revision: number; unlink?: boolean }[], failRefreshAfterDelete: false };
   const origin = new URL(test.info().project.use.baseURL ?? "http://127.0.0.1:4173").origin;
   const headers = { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Credentials": "true", "Access-Control-Expose-Headers": "set-auth-jwt", "Access-Control-Allow-Headers": "*", "Access-Control-Allow-Methods": "GET,POST,PUT,DELETE,OPTIONS" };
   const payload = Buffer.from(JSON.stringify({ sub: "fixture-owner", exp: Math.floor(Date.now() / 1000) + 3600 })).toString("base64url");
@@ -57,10 +58,15 @@ async function mockCMS(page: Page) {
     const method = route.request().method();
     if (method === "OPTIONS") return route.fulfill({ status: 204, headers });
     if (!signedIn || state.expired) return route.fulfill({ status: 401, headers, json: { error: "Unauthorized" } });
-    if (path === "/entries" && method === "GET") return route.fulfill({ headers, json: {
-      entries: state.entries.map(entry => entry.kind === "person" ? { ...entry, draft: cleanMemberDraft(entry.id, entry.draft) } : entry),
-      assets: [], supportsAlternateName: state.supportsAlternateName || undefined,
-    } });
+    if (path === "/entries" && method === "GET") {
+      if (state.failRefreshAfterDelete && state.deleteRequests.length) {
+        return route.fulfill({ status: 503, headers, json: { error: "Fixture refresh failed." } });
+      }
+      return route.fulfill({ headers, json: {
+        entries: state.entries.map(entry => entry.kind === "person" ? { ...entry, draft: cleanMemberDraft(entry.id, entry.draft) } : entry),
+        assets: [], supportsAlternateName: state.supportsAlternateName || undefined,
+      } });
+    }
     if (path.endsWith("/url") && method === "GET") return route.fulfill({ headers, json: { url: "/art/workspace.svg" } });
     if (state.failSave) return route.fulfill({ status: 409, headers, json: { error: "The record changed. Reload the saved version before trying again." } });
     const body = route.request().postDataJSON();
@@ -71,7 +77,11 @@ async function mockCMS(page: Page) {
     }
     const id = decodeURIComponent(path.split("/")[2]);
     const entry = state.entries.find(item => item.id === id)!;
-    if (method === "DELETE") { state.entries = state.entries.filter(item => item.id !== id); return route.fulfill({ headers, json: { deleted: true } }); }
+    if (method === "DELETE") {
+      state.deleteRequests.push({ id, revision: body.revision, unlink: body.unlink });
+      state.entries = state.entries.filter(item => item.id !== id);
+      return route.fulfill({ headers, json: { ok: true } });
+    }
     if (path.endsWith("/publish")) {
       if (entry.kind === "person") entry.draft = cleanMemberDraft(entry.id, entry.draft);
       try { validatePublish(entry); }
@@ -175,13 +185,61 @@ test.describe("configured dashboard with mocked services", () => {
     await remove.focus();
     await page.keyboard.press("Enter");
     await expect(remove).toBeVisible();
-    expect(message).toMatch(/Felix Ferdinand.*related-member entries.*published records/);
+    expect(message).toMatch(/Felix Ferdinand.*removes links to it.*published records/);
     expect(state.entries).toContain(student);
     const refresh = page.waitForResponse(response => response.url() === "https://cms-api.example.test/entries" && response.request().method() === "GET");
     page.once("dialog", dialog => dialog.accept());
     await remove.click();
     await refresh;
     await expect(page.getByRole("status").filter({ hasText: "Member deleted" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Felix Ferdinand/ })).toHaveCount(0);
+  });
+
+  for (const published of [false, true]) {
+    test(`deletes a ${published ? "published project" : "project draft"} in one step`, async ({ page }) => {
+      const state = await mockCMS(page);
+      const draft = { title: "Fixture project to delete", description: "Saved project summary" };
+      const target: CmsEntry = {
+        ...state.entries[0], id: "delete-fixture", kind: "project", order: 1, draft,
+        published: published ? draft : null, publishedOrder: published ? 1 : null, revision: 3,
+      };
+      state.entries.push(target);
+      if (published) state.entries.push({ ...target, id: "next-fixture", order: 2, draft: { ...draft, title: "Next project" } });
+      await login(page);
+      await page.getByRole("button", { name: "Projects", exact: true }).click();
+      const remove = page.getByRole("button", { name: published ? "Delete record" : "Delete draft", exact: true });
+      const title = page.getByRole("textbox", { name: /^Title/ });
+      await title.fill("Unsaved replacement title");
+      const confirm = page.waitForEvent("dialog");
+      const click = remove.click();
+      const dialog = await confirm;
+      expect(dialog.message()).toMatch(/Fixture project to delete.*removes links.*drafts and published records.*unsaved edits/);
+      await dialog.dismiss();
+      await click;
+      await expect(title).toHaveValue("Unsaved replacement title");
+      expect(state.deleteRequests).toHaveLength(0);
+
+      const refreshed = page.waitForResponse(response => response.url() === "https://cms-api.example.test/entries" && response.request().method() === "GET");
+      page.once("dialog", dialog => dialog.accept());
+      await remove.click();
+      await refreshed;
+      expect(state.deleteRequests).toEqual([{ id: target.id, revision: 3, unlink: true }]);
+      await expect(page.getByRole("status").filter({ hasText: published ? "Record deleted" : "Draft deleted" })).toBeVisible();
+      if (published) await expect(title).toHaveValue("Next project");
+      else await expect(page.getByText("No records in this section.")).toBeVisible();
+    });
+  }
+
+  test("a failed refresh reports that deletion already succeeded", async ({ page }) => {
+    const state = await mockCMS(page);
+    state.failRefreshAfterDelete = true;
+    await login(page);
+    await page.getByRole("button", { name: "People", exact: true }).click();
+    await page.getByRole("button", { name: /Felix Ferdinand/ }).click();
+    page.once("dialog", dialog => dialog.accept());
+    await page.getByRole("button", { name: "Delete member" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "Member deleted. Reload the dashboard" })).toBeVisible();
+    expect(state.deleteRequests).toHaveLength(1);
     await expect(page.getByRole("button", { name: /Felix Ferdinand/ })).toHaveCount(0);
   });
 

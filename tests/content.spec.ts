@@ -117,6 +117,12 @@ test("academic export verification detects stale CMS content with an unchanged r
     const stale = new Map(pages);
     stale.set(route, '<main><p>Stale directory</p></main>');
     expect(() => verifyAcademicPages(stale, exportContent)).toThrow(route);
+    const html = pages.get(route)!;
+    const modified = html.replace(/(data-record-description[^>]*>)[^<]+/, "$1Stale description");
+    if (html !== modified) {
+      stale.set(route, modified);
+      expect(() => verifyAcademicPages(stale, exportContent)).toThrow(new RegExp(`${route} .* description`));
+    }
   }
 
   const aboutHtml = pages.get("/about/")!;

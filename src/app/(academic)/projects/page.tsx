@@ -3,7 +3,7 @@ import { RelatedRecords } from "@/components/related-records";
 import { recordAnchor } from "@/data/records";
 import { publicMetadata } from "@/data/seo";
 import { AcademicPage, EmptyDirectory, ResourceLinks } from "@/components/academic-page";
-import styles from "@/components/academic-page.module.css";
+import styles from "@/components/academic-catalog.module.css";
 import { loadContent } from "@/data/load-content";
 
 export function generateMetadata() { return publicMetadata("/projects/"); }
@@ -15,20 +15,18 @@ export default async function ProjectsPage() {
     <AcademicPage accent="Projects" title="Projects">
       <DirectoryFilters records={projects.map(record => ({ id: record.id, category: record.category, year: record.year }))} facets={["category","year"]}>
       {projects.length ? (
-        <ul className={styles.rows}>
+        <ul className={`${styles.catalog} ${styles.projects}`} role="list">
           {projects.map(({ id, title, subtitle, description, year, category, links }) => (
-            <li key={id} id={recordAnchor(id)} className={styles.recordRow} data-record tabIndex={-1}>
+            <li key={id} id={recordAnchor(id)} className={styles.entry} data-record tabIndex={-1}>
+              <h2>{title}</h2>
+              {subtitle && <p className={styles.subtitle} data-record-subtitle>{subtitle}</p>}
+              <p className={styles.description} data-record-description>{description}</p>
               {(year || category) && <div className={styles.meta}>
                 {year && <time dateTime={String(year)}>{year}</time>}
-                {category && <span>{category}</span>}
+                {category && <span data-record-category>{category}</span>}
               </div>}
-              <div className={styles.recordBody}>
-                <h2>{title}</h2>
-                {subtitle && <p><strong>{subtitle}</strong></p>}
-                <p>{description}</p>
-                <ResourceLinks links={links} />
-                <RelatedRecords content={content} id={id} />
-              </div>
+              {!!links?.length && <div className={styles.resources}><ResourceLinks links={links} /></div>}
+              <RelatedRecords content={content} id={id} />
             </li>
           ))}
         </ul>

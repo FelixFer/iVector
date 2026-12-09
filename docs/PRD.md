@@ -115,11 +115,11 @@ News & Events must not appear in navigation, footer, homepage, or sitemap.
 - Present verified research areas.
 - Each entry includes a title and concise description.
 - Optional category labels may be used.
-- Use a clean vertical editorial list.
+- Use full-width topic panels that lead with title and description, followed by any category and related records.
 
 ### FR-06 — Projects
-- Present projects in a compact vertical list.
-- Each record may include title, subtitle, description, year, category, and external resource links.
+- Present project cards in one column below 896 px and two columns at wider widths when multiple results are visible. A single result fills the row.
+- Lead with title, optional subtitle, and description. Follow with the year, category, resource links, and related records when available.
 - External links must point to valid destinations.
 
 ### FR-07 — People

@@ -58,15 +58,15 @@ Avoid repeating the same introduction in multiple sections.
 ## 5. Research Page Sections
 
 1. Page heading and short introduction.
-2. Research areas as a vertical editorial list.
-3. Each entry: number or small label, title, concise description, optional category tag.
+2. Research areas in a single column of powder-blue-accented topic panels.
+3. Title and description first, followed by optional category and related records.
 4. Global footer.
 
 ## 6. Projects Page Sections
 
 1. Page heading and short introduction.
-2. Compact vertical project list.
-3. Each project may include title, subtitle, short description, year, category tags, and external links.
+2. Sage-accented project cards, in two columns from 896 px when multiple results are visible.
+3. Title, optional subtitle, and description first, then year and category. Resource links sit in their own area before related records.
 4. Global footer.
 
 Do not require project detail pages for the initial release.

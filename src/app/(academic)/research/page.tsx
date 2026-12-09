@@ -3,7 +3,7 @@ import { RelatedRecords } from "@/components/related-records";
 import { recordAnchor } from "@/data/records";
 import { publicMetadata } from "@/data/seo";
 import { AcademicPage, EmptyDirectory } from "@/components/academic-page";
-import styles from "@/components/academic-page.module.css";
+import styles from "@/components/academic-catalog.module.css";
 import { loadContent } from "@/data/load-content";
 
 export function generateMetadata() { return publicMetadata("/research/"); }
@@ -15,15 +15,13 @@ export default async function ResearchPage() {
     <AcademicPage accent="Research" title="Research">
       <DirectoryFilters records={researchAreas.map(record => ({ id: record.id, category: record.category }))} facets={["category"]}>
       {researchAreas.length ? (
-        <ul className={styles.rows}>
+        <ul className={`${styles.catalog} ${styles.research}`} role="list">
           {researchAreas.map(({ id, title, description, category }) => (
-            <li key={id} id={recordAnchor(id)} className={styles.recordRow} data-record tabIndex={-1}>
-              {category && <p className={styles.meta}>{category}</p>}
-              <div className={styles.recordBody}>
-                <h2>{title}</h2>
-                <p>{description}</p>
-                <RelatedRecords content={content} id={id} />
-              </div>
+            <li key={id} id={recordAnchor(id)} className={styles.entry} data-record tabIndex={-1}>
+              <h2>{title}</h2>
+              <p className={styles.description} data-record-description>{description}</p>
+              {category && <p className={styles.meta} data-record-category>{category}</p>}
+              <RelatedRecords content={content} id={id} />
             </li>
           ))}
         </ul>

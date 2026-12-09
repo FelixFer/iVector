@@ -58,12 +58,15 @@ export function verifyAcademicPages(pages, snapshot) {
       const groups = relatedRecords(snapshot, record.id);
       const related = groups.flatMap(group => group.records);
       const resources = record.links ?? (record.paper ? [record.paper] : []);
-      const meta = route === '/projects/' && record.category ? [record.category] : [];
-      const fields = route === '/publications/' ? [record.authors.join(', '), record.venue] :
-        [route === '/research/' && record.category, record.subtitle, record.description].filter(Boolean);
       equal(route, `${record.id} title`, row.querySelector('h2')?.text, record.title);
-      equal(route, `${record.id} displayed copy`, texts(row, 'p'), [...fields, ...groups.map(group => group.label)]);
-      equal(route, `${record.id} category`, texts(row, 'span'), meta);
+      if (route === '/publications/') {
+        equal(route, `${record.id} displayed copy`, texts(row, 'p'), [record.authors.join(', '), record.venue, ...groups.map(group => group.label)]);
+      } else {
+        equal(route, `${record.id} description`, texts(row, '[data-record-description]'), [record.description]);
+        equal(route, `${record.id} subtitle`, texts(row, '[data-record-subtitle]'), record.subtitle ? [record.subtitle] : []);
+        equal(route, `${record.id} category`, texts(row, '[data-record-category]'), record.category ? [record.category] : []);
+        equal(route, `${record.id} related groups`, texts(row, '[data-related-records] p'), groups.map(group => group.label));
+      }
       equal(route, `${record.id} displayed year`, row.querySelector('time')?.text, record.year ? String(record.year) : undefined);
       equal(route, `${record.id} year`, row.querySelector('time')?.getAttribute('datetime'), record.year ? String(record.year) : undefined);
       equal(route, `${record.id} links`, linkValues(row.querySelectorAll('a')), [

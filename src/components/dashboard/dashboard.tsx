@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CmsAsset, CmsEntry, CmsKind } from "../../../cms/model";
-import { professorId } from "@/data/member-roles";
 import GameScores from "./game-scores";
 import Editor, { entryLabel, sectionLabels } from "./editor";
 import { Feedback } from "./feedback";
@@ -190,28 +189,28 @@ export default function Dashboard() {
 
   async function act(action: "publish" | "unpublish" | "delete") {
     if (!value || !editingId || activeRequest.current) return;
-    const student = value.kind === "person" && value.id !== professorId;
+    const savedRecord = entries.find(entry => entry.id === editingId) ?? value;
+    const deletionLabel = savedRecord.kind === "person" ? "Member" : savedRecord.published ? "Record" : "Draft";
     const prompt = action === "publish" ? "Publish this saved draft for the next website build?"
       : action === "unpublish" ? "Remove this record from the next website build?"
-      : student ? `Permanently delete ${entryLabel(value)}? This also removes their related-member entries from drafts and published records.`
-      : "Permanently delete this unpublished draft?";
+      : `Permanently delete ${entryLabel(savedRecord)}? This also removes links to it from drafts and published records.${dirty ? " Your unsaved edits to this record will be discarded." : ""}`;
     if (!window.confirm(prompt)) return;
     await run(async () => {
-      const result = await request<{ entry: CmsEntry }>(`/entries/${encodeURIComponent(editingId)}${action === "delete" ? "" : `/${action}`}`, { method: action === "delete" ? "DELETE" : "POST", body: JSON.stringify({ revision: value.revision }) });
+      const result = await request<{ entry: CmsEntry }>(`/entries/${encodeURIComponent(editingId)}${action === "delete" ? "" : `/${action}`}`, { method: action === "delete" ? "DELETE" : "POST", body: JSON.stringify({ revision: value.revision, unlink: action === "delete" ? true : undefined }) });
       if (action === "delete") {
-        const remaining = entries.filter(entry => entry.id !== editingId);
-        setEntries(remaining); const next = remaining.find(entry => entry.kind === section) ?? null; setValue(next); setEditingId(next?.id ?? null); setDirty(false);
-        if (student) {
-          try {
-            const refreshed = await loadEntries();
-            const selected = refreshed.find(entry => entry.kind === section) ?? null;
-            setValue(selected); setEditingId(selected?.id ?? null);
-          } catch {
-            setEntries([]); setValue(null); setEditingId(null);
-            throw new Error("Member deleted. Reload the dashboard to see the updated records.");
-          }
+        setEntries(previous => previous.filter(entry => entry.id !== editingId));
+        setValue(null); setEditingId(null); setDirty(false);
+        try {
+          const deletedIndex = entries.filter(entry => entry.kind === section).findIndex(entry => entry.id === editingId);
+          const refreshed = await loadEntries();
+          const sectionRecords = refreshed.filter(entry => entry.kind === section);
+          const selected = sectionRecords[deletedIndex] ?? sectionRecords.at(-1) ?? null;
+          setValue(selected); setEditingId(selected?.id ?? null);
+        } catch {
+          setEntries([]);
+          throw new Error(`${deletionLabel} deleted. Reload the dashboard to see the updated records.`);
         }
-        setMessage(student ? "Member deleted. The website will update after its next build and deployment." : "Draft deleted.");
+        setMessage(`${deletionLabel} deleted.${savedRecord.published ? " The website will update after its next build and deployment." : ""}`);
       } else { accept(result.entry); setMessage(action === "publish" ? "Published for the next website build. The current website has not changed." : "Unpublished for the next website build."); }
     }, action === "publish" ? "save" : "danger");
   }

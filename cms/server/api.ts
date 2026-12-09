@@ -11,7 +11,7 @@ export type CmsRepository = {
   update(id: string, input: EntryInput): Promise<CmsEntry>;
   publish(id: string, revision: number): Promise<CmsEntry>;
   unpublish(id: string, revision: number): Promise<CmsEntry>;
-  remove(id: string, revision: number): Promise<void>;
+  remove(id: string, revision: number, unlink?: boolean): Promise<void>;
   getAsset(id: string): Promise<CmsAsset>;
   addAsset(asset: CmsAsset): Promise<void>;
 };
@@ -96,7 +96,7 @@ export function createCmsHandler({ repository, storage, verifyToken, ownerId, al
         try { id = decodeURIComponent(record[1]); } catch { throw new CmsError(400, "Invalid record ID."); }
         const input = await body(request);
         if (!record[2] && request.method === "PUT") return respond({ entry: await repository.update(id, input as EntryInput) });
-        if (!record[2] && request.method === "DELETE") { await repository.remove(id, revision(input.revision)); return respond({ ok: true }); }
+        if (!record[2] && request.method === "DELETE") { await repository.remove(id, revision(input.revision), input.unlink === true); return respond({ ok: true }); }
         if (record[2] === "publish" && request.method === "POST") return respond({ entry: await repository.publish(id, revision(input.revision)) });
         if (record[2] === "unpublish" && request.method === "POST") return respond({ entry: await repository.unpublish(id, revision(input.revision)) });
       }

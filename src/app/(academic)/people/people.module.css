@@ -40,6 +40,8 @@
     transform var(--card-lift-duration, 0ms) steps(2, start);
 }
 
+.professor { grid-column: 1 / -1; }
+
 .professor::after {
   inset-block-start: 0;
   inset-inline-start: 0;

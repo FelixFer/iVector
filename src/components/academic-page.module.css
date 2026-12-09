@@ -26,10 +26,8 @@
   overflow-wrap: anywhere;
 }
 .recordRow > .meta { margin-top: 0; }
-.recordRow > .meta > * { display: block; }
 .recordBody { min-width: 0; }
 @media (min-width: 48rem) {
-  .recordRow:has(> .meta) { grid-template-columns: minmax(0, 8rem) minmax(0, 1fr); }
   .citations .recordRow { grid-template-columns: 4.25rem minmax(0, 1fr); }
   .recordRow > .meta { padding-top: 0.25rem; }
 }
@@ -96,21 +94,4 @@ html[data-motion-paused="false"] .actions a:focus-visible .arrow { transform: tr
 }
 
 
-.rows:not(.citations) > li:has(a, button) { position: relative; }
-.rows:not(.citations) > li:has(a, button)::before {
-  content: "";
-  position: absolute;
-  inset: 5px 5px auto auto;
-  width: 7px;
-  height: 7px;
-  border-top: 2px solid var(--color-link);
-  border-right: 2px solid var(--color-link);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--motion-color-duration) ease-out;
-}
-.rows:not(.citations) > li:has(a, button):focus-within::before { opacity: 1; }
-@media (hover: hover) and (pointer: fine) {
-  .rows:not(.citations) > li:has(a, button):hover::before { opacity: 1; }
-}
 .resources a:active, .email:active { background: var(--color-blue); transition-duration: 0s; }

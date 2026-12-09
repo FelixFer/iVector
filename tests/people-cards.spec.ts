@@ -29,8 +29,9 @@ for (const night of [false, true]) {
     for (const width of [320, 767, 768, 1280]) {
       await page.setViewportSize({ width, height: 900 });
       const [professorBox, richerBox, shorterBox] = await Promise.all([professor.boundingBox(), richer.boundingBox(), shorter.boundingBox()]);
-      expect(professorBox!.width).toEqual(richerBox!.width);
+      expect(professorBox!.width).toEqual((await professor.locator("..").boundingBox())!.width);
       if (width >= 768) {
+        expect(professorBox!.width).toBeGreaterThan(richerBox!.width);
         expect(richerBox!.y).toEqual(shorterBox!.y);
         expect(richerBox!.height).toEqual(shorterBox!.height);
         const [firstFooter, secondFooter] = await Promise.all([footer(richer).boundingBox(), footer(shorter).boundingBox()]);
@@ -116,4 +117,15 @@ test("People links open on one tap at an emulated 200% desktop zoom width", asyn
   } finally {
     await context.close();
   }
+});
+
+test("only the professor's related academic links are numbered", async ({ page }) => {
+  test.skip(!mockedServices, "The fixture links a publication to the professor.");
+  await page.goto("/people/");
+  const professor = page.locator("#record-yu-chieh-ho");
+  await expect(professor.locator('ol[aria-label="Related publications"] a')).toHaveAttribute("href", "/publications/#record-fixture-paper");
+  await expect(professor.getByRole("link", { name: "Official profile", exact: true })).toBeVisible();
+  await expect(professor.locator("ol a").filter({ hasText: "Official profile" })).toHaveCount(0);
+  expect(await professor.locator("[data-related-records] a").count()).toBe(await professor.locator("ol > li > a").count());
+  await expect(page.locator("#record-fixture-member ol")).toHaveCount(0);
 });

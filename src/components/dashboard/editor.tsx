@@ -255,12 +255,12 @@ export default function Editor({ value, entries, assets, supportsAlternateName, 
         </div>
         {dirty && saved && <p className={styles.hint}>Save your changes before publishing.</p>}
         {saved && !singleton && !professor && <div className={styles.destructiveActions}>
-          {value.published ? (
+          {value.published && (
             <button className={`button button-secondary ${styles.dangerOutline}`} type="button" disabled={busy || dirty} onClick={() => onAction("unpublish")}>Unpublish</button>
-          ) : kind !== "person" ? (
-            <button className={`button button-secondary ${styles.dangerOutline}`} type="button" disabled={busy} onClick={() => onAction("delete")}>Delete draft</button>
-          ) : null}
-          {kind === "person" && <button className={`button ${styles.dangerFilled}`} type="button" disabled={busy || dirty} onClick={() => onAction("delete")}>Delete member</button>}
+          )}
+          <button className={`button ${styles.dangerFilled}`} type="button" disabled={busy} onClick={() => onAction("delete")}>
+            {kind === "person" ? "Delete member" : value.published ? "Delete record" : "Delete draft"}
+          </button>
         </div>}
         {dangerFeedback}
       </form>

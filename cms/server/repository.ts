@@ -128,12 +128,13 @@ export function createRepository(pool: Pool): CmsRepository {
       const result = await db.query(`UPDATE cms.entries SET published=NULL, published_order=NULL, revision=revision+1, updated_at=now() WHERE id=$1 RETURNING ${entryColumns}`, [id]);
       return editable(entry(result.rows[0]));
     }),
-    remove: (id, revision) => transaction(async db => {
+    remove: (id, revision, unlink = false) => transaction(async db => {
       const records = await list(db);
       const found = current(records.entries, id, revision);
       if (found.id === professorId) throw new CmsError(422, "The professor’s profile cannot be deleted.");
+      if (found.kind === "home" || found.kind === "about") throw new CmsError(422, "Home and About cannot be deleted.");
       const remaining = records.entries.filter(record => record.id !== id);
-      if (found.kind === "person") {
+      if (unlink || found.kind === "person") {
         const updated = remaining.map(record => {
           const draft = withoutRelatedId(record.draft, id);
           const published = record.published ? withoutRelatedId(record.published, id) : null;
@@ -146,7 +147,7 @@ export function createRepository(pool: Pool): CmsRepository {
             [record.draft, record.published, record.id]);
         }
       } else {
-        if (found.kind === "home" || found.kind === "about" || found.published !== null) throw new CmsError(422, "Unpublish this record before deleting it. Home and About cannot be deleted.");
+        if (found.published !== null) throw new CmsError(422, "Unpublish this record before deleting it.");
         if (remaining.some(record => record.draft.relatedIds?.includes(id) || record.published?.relatedIds?.includes(id))) throw new CmsError(422, "Remove references to this record before deleting it.");
       }
       await db.query("DELETE FROM cms.entries WHERE id=$1", [id]);

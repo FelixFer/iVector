@@ -4,14 +4,21 @@ export function fixtureContent(): Snapshot {
   const seed = toPublishedSnapshot(seedEntries.map(entry => ({
     ...entry, published: entry.draft, publishedOrder: entry.order,
   })), []);
+  const emptyCatalog = process.env.IVECTOR_TEST_EMPTY_CATALOG === "1";
   return {
     ...seed,
     about: { ...seed.about, vision: "Fixture vision", mission: "Fixture mission", philosophy: "Fixture approach" },
-    researchAreas: [{ id: "fixture-area", title: "Fixture research", description: "Fixture research description", category: "Methods" }],
-    projects: [{
+    researchAreas: emptyCatalog ? [] : [
+      { id: "fixture-area", title: "Fixture research", description: "Fixture research description", category: "Methods" },
+      { id: "fixture-area-second", title: "Fixture research on comparing interfaces", description: "Fixture research about comparing several versions of an interface under different conditions. The scenario examines how readers find relevant details, follow related records, and return to the directory when they have more questions.", category: "Systems" },
+    ],
+    projects: emptyCatalog ? [] : [{
       id: "fixture-project", title: "Fixture project", description: "Fixture project description",
       subtitle: "Fixture subtitle", category: "Methods", year: 2026,
       links: [{ label: "Demo", href: "https://work.example.test/" }], relatedIds: ["fixture-area", "fixture-member"],
+    }, {
+      id: "fixture-project-second", title: "A fixture project with a longer title for narrow screens and neighboring cards", category: "Systems",
+      description: "This fixture presents a project with a longer summary and no resource links. The text remains visible in full. A deliberately long term tests wrapping on narrow screens: SupercalifragilisticexpialidociousSupercalifragilisticexpialidocious.",
     }],
     people: [...seed.people.map<Snapshot["people"][number]>(person => person.id === "611521418" ? {
       ...person,
@@ -23,7 +30,7 @@ export function fixtureContent(): Snapshot {
       { id: "fixture-member", name: "Fixture member", role: "PhD Student", status: "active", initials: "FM" },
       { id: "fixture-graduate", name: "Fixture graduate", role: "Undergraduate Student", status: "graduated", initials: "FG" }],
     publications: [
-      { id: "fixture-paper", title: "Fixture paper", authors: ["Fixture Author", "Second Author"], venue: "Fixture Venue", year: 2025, relatedIds: ["fixture-project"] },
+      { id: "fixture-paper", title: "Fixture paper", authors: ["Fixture Author", "Second Author"], venue: "Fixture Venue", year: 2025, relatedIds: emptyCatalog ? ["yu-chieh-ho"] : ["fixture-project", "yu-chieh-ho"] },
       { id: "fixture-paper-new", title: "Newer fixture paper", authors: ["Fixture Author"], venue: "Fixture Venue", year: 2026, paper: { label: "Paper", href: "https://paper.example.test/" } },
     ],
   };
