@@ -1,87 +1,62 @@
 # iVector Lab Website
 
-Official website project for iVector Lab, Department of Computer Science and Information Engineering (CSIE), National Dong Hwa University (NDHU), Hualien, Taiwan.
+iVector Lab is part of the Department of Computer Science and Information Engineering at National Dong Hwa University in Hualien, Taiwan. This website introduces the lab, its members, and their academic work, and gives visitors an interactive way to explore the lab.
 
-## Project Purpose
+**Lab email:** [ivectorjack@gmail.com](mailto:ivectorjack@gmail.com)
 
-The website introduces the laboratory, communicates its research directions, presents projects and publications, introduces members, and provides an interactive Virtual Lab experience.
+The site pairs a minimalist academic layout with pixel-art illustrations and a light/dark switch. See the [design system](docs/DESIGN_SYSTEM.md).
 
-The design direction combines minimalist academic presentation with subtle pixel-art elements. See the [PRD](docs/PRD.md#1-product-overview) for the status of the Figma reference.
+## Explore the website
 
-## Main Pages
+| Page | What you’ll find |
+| --- | --- |
+| Home | An introduction to the lab and starting points for exploring its work. |
+| About | The lab’s affiliation and approved information about its purpose and approach. |
+| Research | The topics and questions the lab studies. |
+| Projects | What the lab has built or investigated, with demos, code, or papers when available. |
+| People | Member profiles grouped by academic role, with interests and contact details when supplied. |
+| Publications | A year-by-year citation archive with paper links when available. |
+| Virtual Lab | A walkable pixel-art lab with room guides, links to the academic pages, and two puzzles. |
 
-1. Home
-2. About
-3. Research
-4. Projects
-5. People
-6. Publications
-7. Virtual Lab
+In the Virtual Lab, walk up to the **blue Research desk monitor** to play **The Signal Box**, a lamp-pattern puzzle. Find the **glowing book in Projects** to play **Light the Lab**, a daily cable puzzle with a Top 5 leaderboard when the score service is connected. [Game guide](docs/GAME.md)
 
-News & Events is not part of the current scope.
+## Run locally
 
-## Design Identity
+Use **Node.js 24** and npm. The site uses Next.js App Router and TypeScript.
 
-- Typography: Pixelify Sans Bold for page and section titles, Plus Jakarta Sans for reading and navigation
-- Main background: Warm Ivory (`#F7F5EF`)
-- Primary accent: Powder Blue (`#DCE8F5`)
-- Secondary accent: Sage Green (`#DDEBDD`)
-- Additional accents: Soft Lavender (`#E9DFF2`) and Peach (`#F5E3D4`)
-- Main text: Soft Charcoal (`#343A40`)
-- Supporting text: Muted Gray (`#59636D`)
-
-See [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md).
-
-## Documentation
-
-| Document | Purpose |
-|---|---|
-| [`AGENTS.md`](AGENTS.md) | Instructions for AI coding agents |
-| [`docs/PRD.md`](docs/PRD.md) | Product requirements and acceptance criteria |
-| [`docs/PROJECT_OVERVIEW.md`](docs/PROJECT_OVERVIEW.md) | Product context and goals |
-| [`docs/SITE_STRUCTURE.md`](docs/SITE_STRUCTURE.md) | Sitemap, navigation, and page sections |
-| [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) | Visual identity and UI rules |
-| [`docs/MOTION_PLAN.md`](docs/MOTION_PLAN.md) | Audited micro-interactions, animation priorities, and acceptance checks |
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Application structure and data flow |
-| [`docs/COMPONENTS.md`](docs/COMPONENTS.md) | Reusable component specifications |
-| [`docs/CONTENT_GUIDELINES.md`](docs/CONTENT_GUIDELINES.md) | Academic content accuracy rules |
-| [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) | Local setup and development workflow |
-| [`docs/TESTING.md`](docs/TESTING.md) | Quality assurance requirements |
-| [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | Build and deployment guidance |
-| [`docs/DECISIONS.md`](docs/DECISIONS.md) | Accepted design and technical decisions |
-| [`docs/ASSETS.md`](docs/ASSETS.md) | Asset inventory and usage rules |
-| [`docs/ROADMAP.md`](docs/ROADMAP.md) | Planned work and future enhancements |
-| [`CHANGELOG.md`](CHANGELOG.md) | Significant project changes |
-
-## Getting Started
-
-**Project status: local preview.** The site uses Next.js App Router, TypeScript, Node.js 24, and npm.
-
-```powershell
+```sh
 npm ci
 npm run dev
 ```
 
-Open [the development site](http://localhost:3000). To review the production export:
+Open the [development site](http://localhost:3000). To check the static export, run:
 
-```powershell
+```sh
 npm run build
 npm run preview
 ```
 
-Open [the static preview](http://127.0.0.1:4173). The portable output is in `out/`.
+Open the [static preview](http://127.0.0.1:4173). The build writes the site to `out/`.
 
-Run `npm run lint`, `npm run typecheck`, and `npm test` from the project root. The browser tests use the built export and installed Chrome by default. Stop the standalone preview before running the tests so Playwright can start its own.
+### Run the checks
 
-Start with the [PRD](docs/PRD.md) and [site structure](docs/SITE_STRUCTURE.md). See the [development guide](docs/DEVELOPMENT.md) for contributor practices.
+Use the static export from `npm run build` and stop any standalone preview before running the browser suite. Playwright starts its own preview and uses installed Chrome by default.
 
-## Content Status
+```sh
+npm run lint
+npm run typecheck
+npm test
+```
 
-All names, research information, project details, publication records, member profiles, and contact information must be verified against official laboratory sources before publication. Do not treat generated examples or placeholders as factual.
+## Edit and publish content
 
-Edit and publish approved records in the staff dashboard. Public pages hide missing optional copy and use short directory empty states. Track content gaps in the [content guidelines](docs/CONTENT_GUIDELINES.md#12-next-content-phase). Preview builds stay out of search. See the [release checklist](docs/DEPLOYMENT.md) for the production URL and indexing settings.
+Staff use the protected `/dashboard/` route to edit Home, About, Research, Projects, People, and Publications. **Save draft** keeps edits private. **Publish saved draft** makes the record available to the next release build. Visitors see it after the verified export is deployed.
 
-## Staff editing and private review
+- **Local development and GitHub checks** use the approved content snapshot committed to the repository. GitHub Actions uploads a downloadable static review artifact.
+- **A website release** builds from published Neon content using private configuration. Run `npm run cms:check`, `npm run cms:build`, and `npm run cms:verify` in that order, then deploy the verified `out/` directory. See the [CMS handoff](docs/CMS_HANDOFF.md) and [deployment guide](docs/DEPLOYMENT.md).
 
-The protected `/dashboard/` edits Home/About copy and the four academic directories through Neon. Build release exports with `npm run cms:build` and check them with `npm run cms:verify`. Offline development and public GitHub checks use a generated copy of the approved snapshot. See the [CMS handoff](docs/CMS_HANDOFF.md) for editing, refreshing the offline copy, and recovery.
+## Documentation
 
+- **Site and design** — [Site structure](docs/SITE_STRUCTURE.md), [design system](docs/DESIGN_SYSTEM.md), and [game guide](docs/GAME.md)
+- **Contributing** — [Development guide](docs/DEVELOPMENT.md), [testing guide](docs/TESTING.md), and [architecture](docs/ARCHITECTURE.md)
+- **Content and releases** — [Content guidelines](docs/CONTENT_GUIDELINES.md), [CMS handoff](docs/CMS_HANDOFF.md), and [deployment guide](docs/DEPLOYMENT.md)
