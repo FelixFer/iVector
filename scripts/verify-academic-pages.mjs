@@ -29,14 +29,14 @@ export function verifyAcademicPages(pages, snapshot) {
       .map(({ id, title, description }) => [title, description, recordHref(kind, id)])));
 
   const aboutPage = main('/about/');
-  equal('/about/', 'introduction', aboutPage.querySelector('section[aria-label="Lab identity"] p')?.text, about.introduction);
+  equal('/about/', 'introduction', aboutPage.querySelector('[data-about-introduction]')?.text, about.introduction);
   const supporting = aboutPage.querySelectorAll('section').filter(section => section.querySelector('h2'));
   equal('/about/', 'supporting copy', supporting.map(section => [section.querySelector('h2').text, texts(section, 'p')]), [
     ...(about.vision || about.mission ? [['Vision and mission', [about.vision, about.mission].filter(Boolean)]] : []),
     ...(about.philosophy ? [['Research philosophy', [about.philosophy]]] : []),
     ...(about.environmentPhoto ? [['Our environment', []]] : []),
   ]);
-  equal('/about/', 'actions', linkValues(aboutPage.querySelectorAll('a')), [
+  equal('/about/', 'actions', linkValues(aboutPage.querySelectorAll('[data-about-actions] a')), [
     ...(researchAreas.length ? [['Explore Research', '/research/']] : []),
     ...(people.length ? [['Meet the lab', '/people/']] : []),
   ]);

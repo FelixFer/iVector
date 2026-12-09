@@ -16,7 +16,7 @@ export default async function AboutPage() {
   return (
     <AcademicPage accent="About" title="About iVector Lab">
       <section className={styles.identity} aria-label="Lab identity">
-        {about.introduction && <p>{about.introduction}</p>}
+        {about.introduction && <p data-about-introduction>{about.introduction}</p>}
         <dl className={styles.affiliation}>
           <dt>Affiliation and location</dt>
           <dd>{about.introduction ? "NDHU CSIE" : `${site.department}, ${site.university}`} · {site.location}</dd>
@@ -37,7 +37,7 @@ export default async function AboutPage() {
           <Image {...about.environmentPhoto} alt={about.environmentPhoto.alt} unoptimized />
         </section>
       )}
-      {(hasResearch || people.length > 0) && <div className={styles.actions}>
+      {(hasResearch || people.length > 0) && <div className={styles.actions} data-about-actions>
         {hasResearch && <Link className="button" href="/research/">Explore Research <span className={styles.arrow}><PixelArrow /></span></Link>}
         {people.length > 0 && <Link className={hasResearch ? "button button-secondary" : "button"} href="/people/">Meet the lab <span className={styles.arrow}><PixelArrow /></span></Link>}
       </div>}

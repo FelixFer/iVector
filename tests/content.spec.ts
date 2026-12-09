@@ -118,6 +118,16 @@ test("academic export verification detects stale CMS content with an unchanged r
     stale.set(route, '<main><p>Stale directory</p></main>');
     expect(() => verifyAcademicPages(stale, exportContent)).toThrow(route);
   }
+
+  const aboutHtml = pages.get("/about/")!;
+  const withoutIntro = new Map(pages).set("/about/", aboutHtml.replace(/<p data-about-introduction[^>]*>[\s\S]*?<\/p>/, ""));
+  verifyAcademicPages(withoutIntro, { ...exportContent, about: { ...exportContent.about, introduction: undefined } });
+
+  if (exportContent.researchAreas.length || exportContent.people.length) {
+    const wrongAction = aboutHtml.replace(/(data-about-actions[^>]*>[\s\S]*?<a\b[^>]*\bhref=")[^"]+/, "$1/incorrect-action/");
+    const stale = new Map(pages).set("/about/", wrongAction);
+    expect(() => verifyAcademicPages(stale, exportContent)).toThrow("/about/ actions");
+  }
 });
 
 test("optional profile details survive publication and can be cleared", () => {
